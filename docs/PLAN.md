@@ -28,6 +28,8 @@ Audit and plan, 26 December 2026. Work happens on the `cinematic` branch. `main`
 
 ### Load per scene now (phone size)
 
+The six scenes draw 2,000 to 22,000 triangles in 33 to 78 draw calls. The phone targets below allow far more detail than that.
+
 
 ## 2. Things in the brief that conflict
 
@@ -44,7 +46,7 @@ Audit and plan, 26 December 2026. Work happens on the `cinematic` branch. `main`
 
 | Source | What it gives | Licence |
 |---|---|---|
-| MakeHuman and MPFB | Human bodies and faces, 1,280 shape targets, skeletons, expressions | CC0 for the bundled assets |
+| MakeHuman | Human bodies and faces, 1,280 shape targets, skeletons, expressions | CC0 for the bundled assets. MPFB, its Blender add-on, to be checked before use. |
 | Khronos sample assets | Leather sofa, chairs, lamps, teacup, watch, broken glass | CC0 or CC BY 4.0, checked per model. Logos removed. |
 | `@pmndrs/assets` | Environment maps | CC0 |
 | Blender 5.3 | Modelling, baking, rigging, export and compression | Tool only |
@@ -108,4 +110,4 @@ Each phase is one or more commits on `cinematic`, with its own tests and a priva
 
 - Nothing is pushed to `main` until the final approval.
 - Vercel publishes only `main` to the public link. Branches get separate preview links.
-- A `v1` tag marks today's live version.
+- A `v1-live` branch marks today's live version.
