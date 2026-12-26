@@ -2,6 +2,8 @@
 
 A 3D detective game by Frame by Kris, built with React, Tailwind CSS, JavaScript and Three.js.
 
+**[Play it here](https://mystery-files-pearl.vercel.app)**
+
 ![The detective's desk](docs/desk.jpg)
 
 | Search the scene | Catch the lie | Name the culprit |
