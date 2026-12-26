@@ -89,7 +89,7 @@ export function Dialog({ label, onClose, children, wide }) {
   return (
     <div className="animate-fade fixed inset-0 z-40 flex items-end justify-center bg-night-deep/80 sm:items-center sm:p-6" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
       <div ref={ref} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} onKeyDown={trap}
-        className={`animate-sheet relative flex max-h-[92dvh] w-full flex-col rounded-tr-3xl bg-folder px-2 pt-2 text-ink sm:rounded-b-3xl sm:pb-2 ${wide ? 'sm:max-w-xl' : 'sm:max-w-md'}`}>
+        className={`animate-sheet relative flex max-h-[92dvh] w-full flex-col rounded-tr-3xl bg-folder px-2 pt-2 pb-[var(--sb)] text-ink sm:rounded-b-3xl sm:pb-2 ${wide ? 'sm:max-w-xl' : 'sm:max-w-md'}`}>
         <span className="absolute -top-4 left-0 h-5 w-32 rounded-t-xl bg-folder" aria-hidden="true" />
         <div className="paper min-h-0 overflow-y-auto overscroll-contain rounded-t-xl p-4 pb-5 sm:rounded-b-xl sm:p-6">{children}</div>
       </div>

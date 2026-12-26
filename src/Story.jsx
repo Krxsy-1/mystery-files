@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CHAPTERS } from './story.js';
 import { who } from './cast.js';
 import { stage } from './stage.js';
+import { isShort, isSide } from './layout.js';
 import { REWARDS } from './storage.js';
 import { MAX_BADGES } from './engine.js';
 import { buzz, play } from './audio.js';
@@ -17,22 +18,22 @@ function Panel({ label, children }) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
-    const measure = () => { const wide = innerWidth >= 1024; stage()?.setInset(wide ? 0 : el.offsetHeight - 16, wide ? el.offsetWidth + 24 : 0, wide ? 0 : 62); };
+    const measure = () => { const wide = isSide(); stage()?.setInset(wide ? 0 : el.offsetHeight - 16, wide ? innerWidth - el.offsetLeft : 0, isShort() || !wide ? 62 : 0); };
     const ro = new ResizeObserver(measure); ro.observe(el); addEventListener('resize', measure); measure();
     return () => { ro.disconnect(); removeEventListener('resize', measure); stage()?.setInset(0, 0, 0); };
   }, []);
-  return <section ref={ref} aria-label={label} className="animate-sheet pointer-events-auto fixed inset-x-0 bottom-0 z-10 flex max-h-[62dvh] flex-col rounded-tr-3xl bg-folder px-2 pt-2 text-ink lg:inset-x-auto lg:right-6 lg:bottom-6 lg:max-h-[calc(100dvh-7.5rem)] lg:w-[27rem] lg:rounded-b-3xl lg:pb-2"><span className="absolute -top-4 left-0 h-5 w-32 rounded-t-xl bg-folder" aria-hidden="true" /><div className="paper min-h-0 overflow-y-auto overscroll-contain rounded-t-xl px-3 pt-3 pb-4 lg:rounded-b-xl lg:p-5">{children}</div></section>;
+  return <section ref={ref} aria-label={label} className="animate-sheet pointer-events-auto fixed inset-x-0 bottom-0 z-10 mx-auto flex max-h-[62dvh] max-w-2xl flex-col rounded-tr-3xl bg-folder px-2 pt-2 pb-[var(--sb)] text-ink side:right-[calc(1.5rem+var(--sr))] side:bottom-6 side:left-auto side:max-h-[calc(100dvh-7.5rem)] side:w-[min(27rem,46vw)] side:rounded-b-3xl side:pb-2 short:right-[calc(0.5rem+var(--sr))] short:bottom-[calc(0.5rem+var(--sb))] short:max-h-[calc(100dvh-2rem-var(--sb))]"><span className="absolute -top-4 left-0 h-5 w-32 rounded-t-xl bg-folder" aria-hidden="true" /><div className="paper min-h-0 overflow-y-auto overscroll-contain rounded-t-xl px-3 pt-3 pb-4 side:rounded-b-xl lg:p-5">{children}</div></section>;
 }
 
 const PHASES = [['scene', 'Scene'], ['talk', 'Witnesses'], ['lineup', 'Line-up']];
 function TopBar({ c, st, onPause, onPhase, open }) {
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-center gap-1.5 p-2 lg:gap-2 lg:px-6 lg:pt-5">
-      <button type="button" onClick={onPause} aria-label="Pause" className="pointer-events-auto grid size-12 place-items-center rounded-xl bg-night transition-colors hover:bg-night-soft"><Icon name="pause" /></button>
-      <div className="hidden min-w-0 flex-1 px-1 lg:block [text-shadow:0_1px_3px_var(--color-night-deep)]"><p className="truncate font-display text-xl leading-tight">{c.title}</p><p className="truncate text-base leading-tight">{c.place}</p></div>
-      <div className="order-last flex h-12 shrink-0 items-center gap-0.5 rounded-xl bg-night px-2" role="img" aria-label={`${st.badges} of ${MAX_BADGES} badges left`}>{Array.from({ length: MAX_BADGES }, (_, i) => <Badge key={i} lost={i >= st.badges} />)}</div>
-      <nav aria-label="Investigation" className="pointer-events-auto flex min-w-0 flex-1 gap-0.5 rounded-xl bg-night p-0.5 lg:flex-none">
-        {PHASES.map(([id, label]) => <button key={id} type="button" disabled={!open} aria-current={st.phase === id ? 'step' : undefined} onClick={() => onPhase(id)} className={`min-h-11 flex-auto rounded-lg px-1.5 text-base font-bold transition-colors lg:px-4 lg:text-lg ${st.phase === id ? 'bg-folder text-ink' : 'hover:bg-night-soft'} disabled:cursor-not-allowed ${!open && st.phase !== id ? 'text-mist/85' : ''}`}>{label}</button>)}
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-center gap-1.5 pt-[calc(0.5rem+var(--st))] pr-[calc(0.5rem+var(--sr))] pl-[calc(0.5rem+var(--sl))] lg:gap-2 lg:px-6 lg:pt-5 short:right-[calc(min(27rem,46vw)+0.5rem+var(--sr))] short:p-2 short:pl-[calc(0.5rem+var(--sl))]">
+      <button type="button" onClick={onPause} aria-label="Pause" className="pointer-events-auto grid size-12 shrink-0 place-items-center rounded-xl bg-night transition-colors hover:bg-night-soft"><Icon name="pause" /></button>
+      <div className="hidden min-w-0 flex-1 px-1 lg:block short:hidden [text-shadow:0_1px_3px_var(--color-night-deep)]"><p className="truncate font-display text-xl leading-tight">{c.title}</p><p className="truncate text-base leading-tight">{c.place}</p></div>
+      <div className="order-last flex h-12 shrink-0 items-center gap-0.5 rounded-xl bg-night px-2 max-[359px]:gap-0 max-[359px]:px-1.5" role="img" aria-label={`${st.badges} of ${MAX_BADGES} badges left`}>{Array.from({ length: MAX_BADGES }, (_, i) => <Badge key={i} lost={i >= st.badges} />)}</div>
+      <nav aria-label="Investigation" className="pointer-events-auto flex min-w-0 flex-1 gap-0.5 rounded-xl bg-night p-0.5 lg:flex-none short:flex-1">
+        {PHASES.map(([id, label]) => <button key={id} type="button" disabled={!open} aria-current={st.phase === id ? 'step' : undefined} onClick={() => onPhase(id)} className={`min-h-11 min-w-11 flex-auto rounded-lg px-1 text-base font-bold whitespace-nowrap transition-colors max-[359px]:px-0 max-[359px]:text-[0.9375rem] lg:px-4 lg:text-lg short:px-1 short:text-base ${st.phase === id ? 'bg-folder text-ink' : 'hover:bg-night-soft'} disabled:cursor-not-allowed ${!open && st.phase !== id ? 'text-mist/85' : ''}`}>{label}</button>)}
       </nav>
     </header>
   );
@@ -122,7 +123,7 @@ export default function Story({ st, setSt, solvedBefore, paused, onPause, onDone
     };
     return (<>
       <PlayScreen g={g} time={0} mode={mode} shake={shake} toast={note && { text: note, id: note }} inert={paused || dossier !== null} act={act}
-        nav={<div className="mx-2.5 mb-2 flex gap-1 rounded-xl bg-night-deep p-1 lg:mx-0">{PHASES.map(([id, l]) => <button key={id} type="button" aria-current={id === 'lineup' ? 'step' : undefined} onClick={() => id !== 'lineup' && go(id)} className={`min-h-11 flex-1 rounded-lg text-lg font-bold transition-colors ${id === 'lineup' ? 'bg-folder text-ink' : 'hover:bg-night-soft'}`}>{l}</button>)}</div>}
+        nav={<div className="mx-2.5 mb-2 flex gap-1 rounded-xl bg-night-deep p-1 lg:mx-0 short:mr-0 short:mb-1.5 short:p-0.5">{PHASES.map(([id, l]) => <button key={id} type="button" aria-current={id === 'lineup' ? 'step' : undefined} onClick={() => id !== 'lineup' && go(id)} className={`min-h-11 flex-1 rounded-lg text-lg font-bold transition-colors ${id === 'lineup' ? 'bg-folder text-ink' : 'hover:bg-night-soft'}`}>{l}</button>)}</div>}
         coach={missing ? { text: `${missing === 1 ? 'One witness is' : 'Both witnesses are'} still lying to you. Catch ${missing === 1 ? 'them' : 'one'} to narrow this down.` } : null} />
       {dossier !== null && !paused && <Dossier s={cast[dossier]} job={cast[dossier].job} mark={st.marks[dossier]} onClose={() => { play('tap'); setDossier(null); }} onMark={() => { mark(dossier); setDossier(null); }} onAccuse={() => accuse(dossier)} />}
     </>);
@@ -141,7 +142,7 @@ export default function Story({ st, setSt, solvedBefore, paused, onPause, onDone
         <button type="button" data-bag="" onClick={bag} className="btn btn-ink mt-4 w-full">Bag it</button>
       </div>) : (<>
         <div className="flex items-center justify-between gap-3"><h2 className="text-2xl">{all ? 'You have everything' : `${st.found.length} of ${c.evidence.length} pieces found`}</h2>
-          {!all && <button type="button" data-hint="" onClick={() => { play('lab'); stage()?.hint(missing[0].id); setLine('Look inside the pink ring.'); }} className="btn btn-paper min-h-11 px-3 text-base"><Icon name="look" size={18} />Hint</button>}</div>
+          {!all && <button type="button" data-hint="" onClick={() => { play('lab'); stage()?.hint(missing[0].id); setLine('Look inside the bright ring.'); }} className="btn btn-paper min-h-11 px-3 text-base"><Icon name="look" size={18} />Hint</button>}</div>
         <ul className="mt-3 grid grid-cols-2 gap-1.5">{c.evidence.map((e, i) => { const f = st.found[i] && c.evidence.find((x) => x.id === st.found[i]); return <li key={e.id} className={`flex min-h-11 items-center rounded-lg px-2.5 text-base leading-tight font-semibold ${f ? 'slip' : 'border-2 border-dashed border-ink-soft'}`}>{f ? f.name : ''}</li>; })}</ul>
         {!stage() && !all && <div className="mt-3 grid gap-2">{missing.map((e, i) => <button key={e.id} type="button" onClick={() => find(e.id)} className="btn btn-paper">Search spot {i + 1}</button>)}</div>}
         {all ? <button type="button" data-next-phase="" onClick={() => go('talk')} className="btn btn-ink mt-3 w-full">Talk to the witnesses</button>

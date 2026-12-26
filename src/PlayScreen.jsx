@@ -45,7 +45,7 @@ export default function PlayScreen({ g, time, mode, shake, coach, toast, inert, 
   const mm = Math.floor(Math.ceil(time) / 60), ss = String(Math.ceil(time) % 60).padStart(2, '0');
 
   return (
-    <main inert={inert} className="fixed inset-0 z-10 overflow-hidden bg-night"><div className="mx-auto flex h-full max-w-7xl flex-col lg:px-6 lg:pb-6">
+    <main inert={inert} className="fixed inset-0 z-10 overflow-hidden bg-night"><div className="mx-auto flex h-full max-w-[90rem] flex-col pt-[var(--st)] pr-[var(--sr)] pl-[var(--sl)] side:pb-2.5 lg:px-6 lg:pb-6 short:grid short:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] short:grid-rows-[auto_auto_auto_minmax(0,1fr)] short:pb-0">
       <header className="flex items-center gap-2 px-2.5 pt-2 pb-1.5 lg:px-0 lg:pt-4 lg:pb-3">
         <button type="button" onClick={act.pause} aria-label="Pause" className="grid size-11 place-items-center rounded-xl bg-night-soft transition-colors hover:bg-night-hover"><Icon name="pause" /></button>
         <div className="min-w-0 flex-1 pl-1">
@@ -58,18 +58,18 @@ export default function PlayScreen({ g, time, mode, shake, coach, toast, inert, 
         {!story && <p role="timer" className={`w-[3.4rem] rounded-lg py-1 text-center text-xl font-bold tabular-nums transition-colors ${low ? 'bg-pencil text-white' : ''}`}>{mm}:{ss}</p>}
       </header>
       {nav}
-      {!story && <div className="mx-2.5 mb-2 h-1.5 overflow-hidden rounded-full bg-night-deep lg:mx-0 lg:mb-4" aria-hidden="true">
+      {!story && <div className="mx-2.5 mb-2 h-1.5 overflow-hidden rounded-full bg-night-deep lg:mx-0 lg:mb-4 short:mr-0 short:mb-1.5" aria-hidden="true">
         <div className={`h-full origin-left rounded-full transition-transform duration-200 ease-linear ${low ? 'bg-white' : 'bg-folder'}`} style={{ transform: `scaleX(${Math.min(1, time / c.time)})` }} />
       </div>}
 
-      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-6">
-        <section aria-label="Line-up" className={`grid gap-1.5 px-2.5 pb-2.5 lg:gap-3 lg:p-0 ${shake ? 'animate-shake' : ''}`}
-          style={{ gridTemplateColumns: `repeat(${c.cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${c.rows}, var(--row))`, '--row': `min(${c.rows === 2 ? 168 : c.cols === 3 ? 138 : 104}px, ${(c.rows === 4 ? 47 : c.rows === 3 ? (c.cols === 4 ? 41 : 45) : 42) / c.rows}dvh)` }}
+      <div className="flex min-h-0 flex-1 flex-col side:grid side:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-6 short:contents">
+        <section aria-label="Line-up" className={`grid gap-1.5 px-2.5 pb-2.5 lg:gap-3 lg:p-0 short:col-start-1 short:row-start-4 short:pt-0 short:pr-0 short:pb-[calc(0.5rem+var(--sb))] ${shake ? 'animate-shake' : ''}`}
+          style={{ '--cols': c.cols, '--rows': c.rows, '--short-cols': Math.ceil(c.lineup.length / (c.lineup.length <= 8 ? 2 : 3)), '--phone-cap': `${c.rows === 2 ? 168 : c.cols === 3 ? 138 : 104}px`, '--share': `${(c.rows === 4 ? 47 : c.rows === 3 ? (c.cols === 4 ? 41 : 45) : 42) / c.rows}dvh` }}
           data-board="">
           {c.lineup.map((s) => <Suspect key={s.id} s={s} mark={marks[s.id]} mode={mode} cols={c.cols} onTap={act.tap} onHold={act.inspect} />)}
         </section>
 
-        <section aria-label="Case file" className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-3xl bg-folder text-ink lg:max-h-full lg:flex-none lg:self-start lg:rounded-3xl">
+        <section aria-label="Case file" className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-3xl bg-folder pb-[var(--sb)] text-ink side:max-h-full side:flex-none side:self-start side:rounded-3xl side:pb-0 short:col-start-2 short:row-span-full short:m-2 short:self-stretch">
           <div ref={listEnd} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain p-2.5 lg:p-4">
             {c.liar && <p className="px-1 text-base leading-snug font-bold">One of these is a lie. Tap the one you suspect.</p>}
             {c.statements.slice(0, open).map((st, i) => {
@@ -102,7 +102,7 @@ export default function PlayScreen({ g, time, mode, shake, coach, toast, inert, 
             </p>
           )}
 
-          <div className={`grid ${story ? 'grid-cols-[1fr_2fr]' : 'grid-cols-[1fr_1fr_1.5fr]'} gap-2 p-2.5 pb-3.5 lg:p-4`}>
+          <div className={`grid ${story ? 'grid-cols-[minmax(0,1fr)_minmax(0,2fr)]' : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)]'} gap-2 p-2.5 pb-3.5 lg:p-4 short:p-2 short:pb-3`}>
             <button type="button" onClick={act.look} aria-pressed={mode === 'look'} className={`btn px-1 text-base ${mode === 'look' ? 'btn-ink' : 'btn-paper'}`}><Icon name="look" size={20} />Look</button>
             {!story && <button type="button" onClick={act.lab} disabled={!g.labs || uncrossed < 2} aria-label={`Lab test: clears one innocent suspect. ${g.labs} left`} className="btn btn-paper px-1 text-base whitespace-nowrap"><Icon name="lab" size={20} />Lab {g.labs}</button>}
             <button type="button" onClick={act.accuse} data-accuse="" className="btn btn-main px-2"><Icon name={mode === 'accuse' ? 'close' : 'accuse'} size={20} />{mode === 'accuse' ? 'Cancel' : 'Accuse'}</button>

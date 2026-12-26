@@ -15,7 +15,15 @@ export function canvasTex(w, h, draw, { srgb = true, repeat } = {}) {
   return t;
 }
 const memo = {};
-const once = (k, f) => (memo[k] ??= f());
+// Kept for the whole visit, so dispose() leaves these alone.
+const once = (k, f) => { if (!memo[k]) { memo[k] = f(); memo[k].userData.shared = true; } return memo[k]; };
+/** Frees everything a finished scene put on the graphics card, except what is shared. */
+export function dispose(o) {
+  o.traverse((m) => {
+    m.geometry?.dispose(); if (m.isLight) m.dispose();
+    for (const k of [m.material].flat()) { if (!k || k.userData.shared) continue; for (const v of Object.values(k)) if (v?.isTexture && !v.userData.shared) v.dispose(); k.dispose(); }
+  });
+}
 
 export const tex = {
   wood: (base = '#3a2a22', dark = '#1f1512', rep = [1, 1]) => once('wood' + base + rep, () => canvasTex(1024, 1024, (g, w, h) => {

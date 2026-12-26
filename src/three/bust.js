@@ -1,6 +1,7 @@
 // Builds a suspect as a 3D bust from the same traits the puzzle uses.
 import * as THREE from 'three';
-import { add, ball, caps, cyl, group, lathe, lerp, mat, phys, ring, smooth, tex, tube } from './kit.js';
+import { dispose, add, ball, caps, cyl, group, lathe, lerp, mat, phys, ring, smooth, tex, tube } from './kit.js';
+import { lookKey } from '../look.js';
 
 const SKIN = ['#f1c7ac', '#dba27c', '#b97a50', '#935b38', '#6f422a', '#4d2d1e'];
 const HAIR = { black: '#17131a', ginger: '#b5480f', blonde: '#dcb550', grey: '#a9afb6' };
@@ -188,13 +189,11 @@ export function makeBust(look) {
   return root;
 }
 function band(horizontal) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#f1f2f4'; g.fillRect(0, 0, 128, 128); g.fillStyle = PURPLE; if (horizontal) for (const y of [14, 50, 86]) g.fillRect(0, y, 128, 15); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
-let ks; const knitStripe = () => (ks ??= band(true));
+let ks; const knitStripe = () => { if (!ks) { ks = band(true); ks.userData.shared = true; } return ks; };
 
 /** Takes mugshots: renders busts on a small off-screen canvas and returns image URLs. */
 let studio;
 const shots = new Map();
-export const lookKey = (s) => [s.g, s.coat, s.hair, s.hat, s.eyes, s.neck, s.face, +!!s.long, s.skin, s.mouth, s.brow, s.jaw].join('');
-export function dispose(o) { o.traverse((m) => { m.geometry?.dispose(); }); }
 export function mugshot(look, env) {
   const k = lookKey(look);
   if (shots.has(k)) return shots.get(k);

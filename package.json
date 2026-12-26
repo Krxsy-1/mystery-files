@@ -17,12 +17,11 @@
   },
   "devDependencies": {
     "@fontsource/asap-condensed": "^6.0.0",
-    "@fontsource/caprasimo": "^5.3.1",
+    "@fontsource/gloock": "^6.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.4.0",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.6",
-    "vite-plugin-singlefile": "^2.3.4"
+    "vite": "^8.4.6"
   },
   "type": "module",
   "private": true,

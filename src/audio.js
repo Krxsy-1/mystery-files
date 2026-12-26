@@ -69,6 +69,8 @@ const SOUNDS = {
   shutter: () => { noise({ len: 0.03, freq: 3500, vol: 0.7 }); noise({ at: 0.07, len: 0.05, freq: 1800, vol: 0.6 }); tone(hz(81), { at: 0.14, len: 0.35, type: 'sine', vol: 0.2 }); tone(hz(88), { at: 0.22, len: 0.45, type: 'sine', vol: 0.18 }); },
   sting: () => { [50, 56, 62, 68].forEach((m) => tone(hz(m), { len: 0.9, type: 'sawtooth', vol: 0.09 })); tone(80, { len: 0.5, to: 38, type: 'sine', vol: 0.8 }); [74, 77, 81].forEach((m, i) => tone(hz(m), { at: 0.55 + i * 0.09, len: 0.4, vol: 0.2 })); },
   tick: () => tone(1100, { len: 0.03, type: 'square', vol: 0.06 }),
+  ring: () => { for (let i = 0; i < 9; i++) { tone(1180, { at: i * 0.05, len: 0.09, type: 'sine', vol: 0.16 }); tone(1475, { at: i * 0.05 + 0.02, len: 0.09, type: 'sine', vol: 0.12 }); } },
+  thunder: () => { const d = 1.2 + Math.random() * 1.4; noise({ at: d, len: 0.95, freq: 90, to: 45, q: 0.5, vol: 1.6 }); noise({ at: d + 0.35, len: 0.95, freq: 70, to: 35, q: 0.4, vol: 1.3 }); noise({ at: d + 0.9, len: 0.95, freq: 55, to: 30, q: 0.4, vol: 0.9 }); },
   over: () => [62, 60, 57, 50].forEach((m, i) => tone(hz(m), { at: i * 0.24, len: 0.6, vol: 0.28 })),
   promote: () => [62, 66, 69, 74, 78, 81].forEach((m, i) => tone(hz(m), { at: 0.75 + i * 0.08, len: 0.5, vol: 0.22 })),
 };

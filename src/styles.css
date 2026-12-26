@@ -1,28 +1,32 @@
 @import 'tailwindcss';
 
+/* side: room for a panel beside the 3D view. short: a phone held on its side. The same test is in src/layout.js. */
+@custom-variant side { @media (min-width: 1024px), (orientation: landscape) and (max-height: 640px) { @slot; } }
+@custom-variant short { @media (orientation: landscape) and (max-height: 500px) { @slot; } }
+
 @theme {
-  --font-display: 'Caprasimo', 'Cooper Black', Georgia, serif;
+  --font-display: 'Gloock', 'Times New Roman', serif;
   --font-sans: 'Asap Condensed', 'Arial Narrow', sans-serif;
-  --color-night: #0f3b40;      /* office walls after dark */
-  --color-night-deep: #0a2b2f;
-  --color-night-soft: #1c5158;
-  --color-mist: #c3dedd;       /* quiet text on night */
-  --color-folder: #a8dccb;     /* mint card folders */
-  --color-folder-deep: #83c4b0;
-  --color-sheet: #f6fafb;      /* paper: statements, letters, dialogs */
-  --color-note: #dcefe8;       /* a tinted box on paper */
-  --color-lie: #ffe3ec;        /* the statement you suspect */
-  --color-done: #cdebe0;       /* a statement you have used */
-  --color-photo: #a9bfcb;      /* while a mugshot develops */
-  --color-night-hover: #28666e;
-  --color-wall: #d9e7ef;       /* line-up wall */
-  --color-wall-line: #b3cad7;
-  --color-ink: #0b2529;
-  --color-ink-soft: #3a565a;
+  --color-night: #1b1e20;      /* office walls after dark */
+  --color-night-deep: #0c0e0f;
+  --color-night-soft: #2c3134;
+  --color-mist: #c4cbc8;       /* quiet text on night */
+  --color-folder: #93a698;     /* sage card folders */
+  --color-folder-deep: #7d9184;
+  --color-sheet: #eceeec;      /* paper: statements, letters, dialogs */
+  --color-note: #dbe1dd;       /* a tinted box on paper */
+  --color-lie: #ecd6da;        /* the statement you suspect */
+  --color-done: #cbd9cf;       /* a statement you have used */
+  --color-photo: #98a3a5;      /* while a mugshot develops */
+  --color-night-hover: #3a4144;
+  --color-wall: #c4ccce;       /* line-up wall */
+  --color-wall-line: #a4aeb1;
+  --color-ink: #141718;
+  --color-ink-soft: #434b4d;
   --color-brand: #faf8f4;      /* Frame. by Kris: only on the opening */
   --color-brand-ink: #0d0c0a;
-  --color-pencil: #c8104a;     /* the detective's pencil: accusations and marks only */
-  --color-pencil-deep: #a00a39;
+  --color-pencil: #8a1f33;     /* the detective's pencil: accusations and marks only */
+  --color-pencil-deep: #5f1222;
 
   --radius-lg: 8px;
   --radius-xl: 12px;
@@ -52,13 +56,18 @@
 }
 
 @layer base {
+  /* keeps controls clear of notches, rounded corners and the home bar */
+  :root { --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); }
   html, body, #root { height: 100%; }
+  /* big monitors are read from further away */
+  @media (min-width: 1800px) and (min-height: 950px) { html { font-size: 112.5%; } }
+  @media (min-width: 2400px) and (min-height: 1250px) { html { font-size: 137.5%; } }
   body {
     margin: 0;
     background: var(--color-night);
     color: #fff;
     font-family: var(--font-sans);
-    font-size: 17px;
+    font-size: 1.0625rem;
     line-height: 1.4;
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
@@ -68,7 +77,7 @@
   :focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px var(--color-ink); }
   [tabindex='-1']:focus { outline: none; box-shadow: none; }
   ::selection { background: var(--color-pencil); color: #fff; }
-  h1, h2, h3 { font-family: var(--font-display); font-weight: 400; line-height: 1.05; text-wrap: balance; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 400; line-height: 1.08; text-wrap: balance; }
   p { text-wrap: pretty; }
 }
 
@@ -87,7 +96,7 @@
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-  min-height: 52px; padding: 0 1.25rem; border-radius: 12px;
+  min-height: 3.25rem; padding: 0 1.25rem; border-radius: 12px;
   font-weight: 700; font-size: 1.125rem; line-height: 1.1;
   transition: transform 0.15s ease-out, background-color 0.15s ease-out, box-shadow 0.15s ease-out;
 }
@@ -122,6 +131,8 @@
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-@media (min-width: 1024px) {
-  [data-board] { grid-template-rows: none !important; grid-auto-rows: minmax(0, 1fr); }
-}
+/* The line-up: rows share the height that the case file leaves free. */
+[data-board] { --cap: var(--phone-cap); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), min(var(--cap), var(--share), max(3.5rem, (100dvh - 22.5rem) / var(--rows)))); }
+@media (min-width: 640px) { [data-board] { --cap: 17rem; } }
+@media (min-width: 1024px), (orientation: landscape) and (max-height: 640px) { [data-board] { grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); } }
+@media (orientation: landscape) and (max-height: 500px) { [data-board] { grid-template-columns: repeat(var(--short-cols), minmax(0, 1fr)); } }

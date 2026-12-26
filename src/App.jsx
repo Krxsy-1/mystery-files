@@ -4,7 +4,7 @@ import { MAX_BADGES, MAX_LABS, buildCase, rankFor, scoreCase, seeded, shuffle, s
 import { REWARDS, addRecord, dayKey, liveStreak, load, owned, save, yesterday } from './storage.js';
 import { buzz, play, setMusic, setRain, setSound, suspend, unlock } from './audio.js';
 import { CHAPTERS } from './story.js';
-import { mountStage, stage, unmountStage } from './stage.js';
+import { mountStage, preloadStage, stage, unmountStage } from './stage.js';
 import { prewarm } from './Photo.jsx';
 import Intro from './Intro.jsx';
 import Story, { freshChapter } from './Story.jsx';
@@ -52,16 +52,16 @@ export default function App() {
   const [leaving, setLeaving] = useState(false);
   // The desk is built after the logo has finished, so loading never makes the animation stutter.
   const introDone = () => {
-    const fonts = Promise.race([Promise.all([document.fonts.load('40px Caprasimo'), document.fonts.load('700 40px "Asap Condensed"'), document.fonts.load('600 40px "Asap Condensed"')]), new Promise((r) => setTimeout(r, 2500))]);
+    const fonts = Promise.race([Promise.all([document.fonts.load('40px Gloock'), document.fonts.load('700 40px "Asap Condensed"'), document.fonts.load('600 40px "Asap Condensed"')]), new Promise((r) => setTimeout(r, 2500))]);
     // Folder labels are painted with the web fonts, so those come first.
-    fonts.catch(() => {}).then(() => requestAnimationFrame(() => setTimeout(() => {
+    Promise.all([fonts.catch(() => {}), preloadStage().catch(() => {})]).then(() => requestAnimationFrame(() => setTimeout(async () => {
       if (!canvas.current) return;
-      mountStage(canvas.current, veil.current); setScreen('start'); setLeaving(true);
+      await mountStage(canvas.current, veil.current); setScreen('start'); setLeaving(true);
       setTimeout(() => setIntro(false), 450);
     }, 30)));
   };
   const [intro, setIntro] = useState(true);
-  useEffect(() => () => unmountStage(), []);
+  useEffect(() => { preloadStage().catch(() => {}); return unmountStage; }, []);
   const have = owned(data), haveKey = have.join();
   useEffect(() => { if (screen !== 'start' && screen !== 'files') return; stage()?.setTrophies(haveKey ? haveKey.split(',') : []); }, [screen, haveKey]);
   useEffect(() => { if (screen === 'start') stage()?.title(); }, [screen]);
@@ -114,6 +114,16 @@ export default function App() {
     update({ daily: { last: g.file.daily, streak, best, won, score } });
     return won ? (streak === 1 ? 'Daily streak started. Come back tomorrow to keep it.' : `Daily streak: ${streak} days.${best === 3 && data.daily.best < 3 ? ' A brass star is now on your desk.' : ''}`) : 'Your daily streak starts again tomorrow.';
   };
+  /** Things on the desk that answer to a tap. The same choices are in the menu for keyboards and screen readers. */
+  const onDesk = useRef(null);
+  onDesk.current = (what) => {
+    if (sheet || intro) return;
+    if (what === 'lamp') { play('tap'); stage().toggleLamp(); }
+    else if (what === 'phone') { play('ring'); setTimeout(startDaily, dailyDone ? 0 : 500); }
+    else openStory();
+  };
+  const openStory = () => { play('paper'); if (ch) { setPaused(false); setScreen('story'); } else setScreen('files'); };
+  useEffect(() => { if (screen !== 'start' || !stage()) return; const w = stage(); w.onDesk = (k) => onDesk.current(k); w.onThunder = () => play('thunder'); return () => { w.onDesk = w.onThunder = null; }; }, [screen]);
   const openCase = () => {
     play('paper');
     clock.current = g.file.time;
@@ -272,11 +282,11 @@ export default function App() {
 
       {intro && <Intro leaving={leaving} onReady={introDone} />}
       {screen === 'start' && <StartScreen inert={!!sheet} data={data} streak={liveStreak(data.daily)} dailyDone={dailyDone} soundOn={soundOn} onSound={toggleAll} onDaily={startDaily} onEndless={startRun}
-        onStory={() => { play('paper'); if (ch) { setPaused(false); setScreen('story'); } else setScreen('files'); }} onHelp={() => { play('paper'); setSheet('help'); }} onRecords={() => { play('paper'); setSheet('records'); }} onDesk={() => { play('paper'); setSheet('desk'); }} />}
+        onStory={openStory} onHelp={() => { play('paper'); setSheet('help'); }} onRecords={() => { play('paper'); setSheet('records'); }} onDesk={() => { play('paper'); setSheet('desk'); }} />}
       {screen === 'files' && (
         <main className="pointer-events-none fixed inset-0 z-10">
           <h1 className="sr-only">Story files</h1>
-          <button type="button" onClick={() => { play('tap'); setScreen('start'); }} aria-label="Back to the desk" className="pointer-events-auto fixed top-2.5 left-2.5 grid size-12 place-items-center rounded-xl bg-night transition-colors hover:bg-night-soft lg:top-5 lg:left-6"><Icon name="back" /></button>
+          <button type="button" onClick={() => { play('tap'); setScreen('start'); }} aria-label="Back to the desk" className="pointer-events-auto fixed top-[calc(0.625rem+var(--st))] left-[calc(0.625rem+var(--sl))] grid size-12 place-items-center rounded-xl bg-night transition-colors hover:bg-night-soft lg:top-5 lg:left-6"><Icon name="back" /></button>
           <ol className={stage() ? '' : 'pointer-events-auto mx-auto grid max-w-md gap-3 p-5 pt-20'}>{CHAPTERS.map((c, i) => <li key={c.id}><button type="button" data-file={c.id} onClick={() => pickFile.current(i)} className={stage() ? 'sr-only focus:not-sr-only focus:fixed focus:inset-x-4 focus:bottom-4 focus:rounded-xl focus:bg-night focus:p-4 focus:text-lg focus:font-bold' : 'btn btn-paper w-full'}>Chapter {c.id}, {c.title}, {{ solved: 'solved', open: 'open', locked: 'sealed' }[stateOf(c.id)]}</button></li>)}</ol>
         </main>
       )}

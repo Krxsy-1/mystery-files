@@ -1,9 +1,14 @@
 // One shared 3D world for the whole app. Null when WebGL is not available.
-import World from './three/world.js';
-let world = null;
+let world = null, loading;
 export const stage = () => world;
-export function mountStage(canvas, veil) {
-  try { world = new World(canvas, veil); if (location.hash === '#test') window.__where = () => { const e = world.items?.map((x) => world.where(x.userData.evidence)).find((p) => p?.on); return e; }; } catch (e) { console.warn('3D is not available, using the simple version', e.message); world = null; veil.style.opacity = 0; }
+/** The 3D code and the office arrive in their own files, so the opening can start at once. */
+export const engine = () => import('./three/world.js');
+export const preloadStage = () => (loading ??= engine().then(async (m) => ({ World: m.default, data: await m.loadOffice() })));
+export async function mountStage(canvas, veil) {
+  try {
+    const { World, data } = await preloadStage(); world = new World(canvas, veil, data);
+    if (location.hash === '#test') { window.__world = world; window.__where = () => world.items?.map((x) => world.where(x.userData.evidence)).find((p) => p?.on); }
+  } catch (e) { console.warn('3D is not available, using the simple version', e.message); loading = undefined; world = null; veil.style.opacity = 0; }
   return world;
 }
 export function unmountStage() { world?.destroy(); world = null; }

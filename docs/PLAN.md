@@ -40,6 +40,8 @@ The six scenes draw 2,000 to 22,000 triangles in 33 to 78 draw calls. The phone 
 5. **Endless and daily suspects.** These are random combinations, not the twelve cast members. They need a kit of realistic parts (heads, hair, hats, coats) that fits together, built alongside the cast.
 6. **Two kinds of realism.** Film-level people and smooth play on an iPhone in Safari pull against each other. The aim is the look of a good modern console-style game, not footage of real actors.
 
+**Decided by Kristen on 26 December 2026:** no deaths anywhere. The writing goes darker, chapter 1 first for her approval. The blocked asset sites are to be opened, which has to be done in her own account settings; they were still closed when last checked that day.
+
 ## 3. Assets
 
 ### Can be used now
@@ -105,6 +107,16 @@ Each phase is one or more commits on `cinematic`, with its own tests and a priva
 7. **Sound and transitions.** Recorded ambience and effects, separate volume sliders, scene transitions, optional voices. *Check:* measured levels, and sliders saved.
 8. **Optimise and test.** Real iPhone and Android, desktop browsers, accessibility, long sessions. *Check:* the targets above.
 9. **Release.** Merge to `main` only when Kristen says so. The old version stays one click away in Vercel.
+
+### Phase 2 results
+
+- The office is a real model (about 115,000 triangles, 45 draw calls) with light baked in Blender. Only the lamp's beam is live.
+- Tapping the lamp switches it on or off, the phone opens the daily case and the folder opens the story.
+- The single 3.6 MB file is now split: the interface loads first, then the 3D code and the office.
+- The memory leak is fixed. Textures in memory stay at 56 over three laps of all six rooms and an interview. The live version climbs from 39 to 77.
+- Every screen has a layout for small phones, phones on their side, tablets, laptops and wide monitors. Controls keep clear of notches, and the view reframes when a phone is turned.
+- Moved to Phase 5: the zoom into the investigation board, because it needs the real board behind it.
+- Not done: texture compression to KTX2. WebP keeps the download small but uses more graphics memory. To be decided after a test on a real iPhone.
 
 ## 7. Protection
 
