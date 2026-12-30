@@ -2,21 +2,21 @@
 const T = (k, v, not) => ({ k, v, not });
 export const CHAPTERS = [
   {
-    id: 1, title: 'The Midnight Roadster', room: 'garage', place: 'Motor museum, 11:58 pm',
-    letter: ['Someone took the 1961 roadster out at midnight with the headlights off. By dawn it was back, engine still warm. There was a feather on the driver’s seat, placed where we would find it.', 'Six people had a reason to be near that garage, and at least two of them will lie to your face. Search it before somebody cleans it. Then bring me the driver.'],
+    id: 1, title: 'Who thief my wazza?', room: 'parlour', place: 'House party, 1:15 am',
+    letter: ['Twenty people entered that house party. Hugo dropped his wazza for two minutes. Fourteen had already gone home. Six were still inside.', 'One of them is breathing mango ice as we speak.'],
     suspects: ['otto', 'rosa', 'bashir', 'tunde', 'colette', 'viktor'], culprit: 'rosa',
     evidence: [
-      { id: 'hair', name: 'A long black hair', text: 'Caught in the stitching of the driver’s headrest. Someone wiped down the wheel and missed this.', clue: 'The driver has black hair', test: T('hair', 'black') },
-      { id: 'hatbox', name: 'A dented hat box', text: 'Kicked under the workbench, lid crushed, nothing inside. Whoever hid it walked out wearing the hat.', clue: 'The driver wears a hat', test: T('hat', 'none', true) },
-      { id: 'ticket', name: 'A gate ticket', text: 'Stamped at the main gate at 11:52 pm. The gate was supposed to be locked. Somebody opened it.', proof: true },
-      { id: 'glass', name: 'A champagne glass', text: 'Engraved with the crest of the Regal Hotel. The rim is still wet. Somebody from the bar stood here in the dark and finished a drink.', proof: true },
+      { id: 'hair', name: 'A long black hair', text: 'On the chair where Hugo sat. Hugo’s hair is ginger.', clue: 'The thief has black hair', test: T('hair', 'black') },
+      { id: 'captag', name: 'A cap tag', text: 'Freshly cut and dropped on the floor. Somebody came out tonight in a new cap.', clue: 'The thief wears a hat', test: T('hat', 'none', true) },
+      { id: 'suya', name: 'A plate of suya', text: 'Still warm, inside the parlour. The man serving it was meant to be outside.', proof: true },
+      { id: 'charger', name: 'A wazza charger', text: 'Under the pillow in Colette’s room. The wazza is gone, but it was here.', proof: true },
     ],
     interviews: [
-      { who: 'bashir', hello: 'Nine years on that gate, detective. Ask what you came to ask.', qa: [['Where were you at midnight?', 'At my post. I left once, to feed the cat. She is the only one who comes when I call.'], ['Was the gate open?', 'Locked from ten until morning. Nobody came through. Write that down.'], ['Do you know cars?', 'I know what one sounds like when the driver does not want to be heard.']], lie: 1, proof: 'ticket', crack: 'All right. Eight minutes to twelve, I opened it. I was told to look at the ground, and I did. All I saw was a long tie blowing over one shoulder.', clue: 'The driver wears a long tie', test: T('neck', 'tie') },
-      { who: 'colette', hello: 'I have a hotel full of people who pay me not to talk to you. Be quick.', qa: [['Were you at the museum?', 'To collect a painting for the lobby. I was gone by nine. I do not like that building after dark.'], ['Did any of your guests go out?', 'Nobody left my bar before one in the morning. Not a guest, not a glass.'], ['Who drives you home?', 'I walk. Four minutes. Lately it feels longer, as if somebody is keeping pace.']], lie: 1, proof: 'glass', crack: 'That is mine. It left my bar at half past eleven, in somebody’s hand, and I was afraid to ask whose. I will give you this much. There was no bow tie. I notice a bow tie.', clue: 'The driver does not wear a bow tie', test: T('neck', 'bow', true) },
+      { who: 'bashir', hello: 'Good evening, detective. I just dey my own.', qa: [['Who invited you?', 'Tunde. He say make I come chop, so I come chop.'], ['Where were you all night?', 'Me? I dey outside with the suya all night. I no enter parlour.'], ['Do you vape?', 'Me? My mama go pursue me from house.']], lie: 1, proof: 'suya', crack: 'Okay, I enter. NEPA take light. I only see long tie bend down for that chair.', clue: 'The thief wears a long tie', test: T('neck', 'tie') },
+      { who: 'colette', hello: 'This is my house, detective. Shoes off, please.', qa: [['How many people came?', 'I invited eight. Twenty came. One brought his own cooler.'], ['Did anybody enter your room?', 'Nobody entered my room. I locked it myself.'], ['Where was Hugo sitting?', 'On the brown chair. He has gone back to it. He is grieving.']], lie: 1, proof: 'charger', crack: 'Somebody begged me to charge something. I didn’t ask what. No bow tie, that one I’m sure.', clue: 'The thief does not wear a bow tie', test: T('neck', 'bow', true) },
     ],
-    confession: 'Eleven years I have driven that man, and he has never once asked my name. Then a key came in the post, with a feather. Somebody knew exactly how tired I was.',
-    headline: 'Who sent the key?', paper: ['Rosa Vidal, a chauffeur, confessed at first light to taking the roadster. She did not plan it alone. Someone chose her, posted her the key and waited.', 'Police will not name that person. This paper understands there will be another theft, and that it will be a teapot.'],
+    confession: 'I drive all of una come. I go drive all of una go. Nobody even offer me one puff.',
+    headline: 'Mango ice suspect arrested', paper: ['Rosa Vidal, a chauffeur, was caught at dawn with a wazza that is not her own. Hugo and the wazza have been reunited.', 'An anonymous page called The Magpie posted the full story ten minutes before the arrest. There was a feather on the chair.'],
   },
   {
     id: 2, title: 'The Emerald Teapot', room: 'tearoom', place: 'Regal Hotel, 4:20 pm',

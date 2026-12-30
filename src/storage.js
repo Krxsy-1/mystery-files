@@ -1,10 +1,13 @@
+import { CHAPTERS } from './story.js';
 const KEY = 'mystery-files:v1';
-const EMPTY = { sfx: true, music: true, trained: false, records: [], story: {}, chapter: null, daily: { last: '', streak: 0, best: 0, won: false, score: 0 } };
+const EMPTY = { adult: false, sfx: true, music: true, trained: false, records: [], story: {}, chapter: null, daily: { last: '', streak: 0, best: 0, won: false, score: 0 } };
 
+/** A chapter left half way is only kept if its evidence still exists in the current script. */
+export const usable = (c) => (c && (c.found || []).every((id) => CHAPTERS[c.id - 1]?.evidence.some((e) => e.id === id)) ? c : null);
 export function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY)) || {};
-    return { ...EMPTY, ...d, records: Array.isArray(d.records) ? d.records : [], story: d.story || {}, daily: { ...EMPTY.daily, ...d.daily } };
+    return { ...EMPTY, ...d, records: Array.isArray(d.records) ? d.records : [], story: d.story || {}, chapter: usable(d.chapter), daily: { ...EMPTY.daily, ...d.daily } };
   } catch { return { ...EMPTY }; }
 }
 export function save(d) {

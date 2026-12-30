@@ -42,6 +42,7 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [shake, setShake] = useState(false);
   const [lost, setLost] = useState(false);
+  const [young, setYoung] = useState(false);
   const canvas = useRef(null), veil = useRef(null);
   const clock = useRef(0);
   const running = screen === 'play' && !paused && !result && !sheet;
@@ -117,7 +118,7 @@ export default function App() {
   /** Things on the desk that answer to a tap. The same choices are in the menu for keyboards and screen readers. */
   const onDesk = useRef(null);
   onDesk.current = (what) => {
-    if (sheet || intro) return;
+    if (sheet || intro || !data.adult) return;
     if (what === 'lamp') { play('tap'); stage().toggleLamp(); }
     else if (what === 'phone') { play('ring'); setTimeout(startDaily, dailyDone ? 0 : 500); }
     else openStory();
@@ -281,7 +282,7 @@ export default function App() {
       <div ref={veil} className="pointer-events-none fixed inset-0 bg-night-deep transition-opacity duration-250" aria-hidden="true" />
 
       {intro && <Intro leaving={leaving} onReady={introDone} />}
-      {screen === 'start' && <StartScreen inert={!!sheet} data={data} streak={liveStreak(data.daily)} dailyDone={dailyDone} soundOn={soundOn} onSound={toggleAll} onDaily={startDaily} onEndless={startRun}
+      {screen === 'start' && <StartScreen inert={!!sheet || !data.adult} data={data} streak={liveStreak(data.daily)} dailyDone={dailyDone} soundOn={soundOn} onSound={toggleAll} onDaily={startDaily} onEndless={startRun}
         onStory={openStory} onHelp={() => { play('paper'); setSheet('help'); }} onRecords={() => { play('paper'); setSheet('records'); }} onDesk={() => { play('paper'); setSheet('desk'); }} />}
       {screen === 'files' && (
         <main className="pointer-events-none fixed inset-0 z-10">
@@ -314,6 +315,15 @@ export default function App() {
         <PauseSheet {...pauseProps} info={g.file.daily ? `Daily case, ${g.file.title}. The clock has stopped.` : `Case ${g.file.n}, ${rankFor(g.file.n).toLowerCase()}, ${g.score.toLocaleString('en-US')} points. The clock has stopped.`}
           quitLabel={g.file.daily ? 'Give up on today' : 'End this run'} quitNote={g.file.daily ? 'This counts as your try for today.' : `Your score of ${g.score.toLocaleString('en-US')} will be saved.`}
           onQuit={() => { if (g.file.daily) { closeDaily(false, 0); setPaused(false); setScreen('start'); } else finishRun(true); }} />
+      )}
+      {screen === 'start' && !intro && !data.adult && (
+        <Dialog label="For adults only">
+          <h2 className="text-4xl">18 and over only</h2>
+          <p className="mt-3 text-lg leading-snug">These stories are for adults. They involve vaping, cheating and leaked private pictures. Nothing explicit is shown, and everybody in them is an adult.</p>
+          <button type="button" data-adult="" onClick={() => { play('paper'); update({ adult: true }); }} className="btn btn-ink mt-5 w-full">I am 18 or older</button>
+          <button type="button" data-minor="" onClick={() => { play('tap'); setYoung(true); }} className="btn btn-paper mt-3 w-full">I am under 18</button>
+          {young && <p role="status" className="mt-3 text-lg leading-snug font-bold">This game is not for you yet. Please close this page.</p>}
+        </Dialog>
       )}
       {sheet === 'help' && <HelpSheet onClose={closeSheet} />}
       {sheet === 'records' && <RecordsSheet records={data.records} onClose={closeSheet} onStart={startRun} />}

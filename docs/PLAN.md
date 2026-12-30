@@ -42,6 +42,8 @@ The six scenes draw 2,000 to 22,000 triangles in 33 to 78 draw calls. The phone 
 
 **Decided by Kristen on 26 December 2026:** no deaths anywhere. The writing goes darker, chapter 1 first for her approval. The blocked asset sites are to be opened, which has to be done in her own account settings; they were still closed when last checked that day.
 
+**Decided by Kristen on 30 December 2026:** the six stories become Nigerian youth mysteries with some pidgin, told as seriously as a thriller. The twelve names stay. Each chapter's script is approved before it goes in the game. Chapter 1, "Who thief my wazza?", is approved and in. The game now opens with an 18 and over notice.
+
 ## 3. Assets
 
 ### Can be used now
