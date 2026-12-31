@@ -1,18 +1,20 @@
 // A realistic character: model, skin, hair and face made by tools/human.py, brought to life here.
 import * as THREE from 'three';
-import { model, texture } from './assets.js';
+import { has, model, texture } from './assets.js';
 import { smooth } from './kit.js';
 
 /** Characters that have a realistic model. Everybody else still uses the drawn bust. */
-export const REAL = { viktor: { height: 0.2, scale: 0.98 } };
+export const REAL = Object.fromEntries(['otto', 'ada', 'viktor', 'colette', 'hugo', 'ngozi', 'percy', 'ingrid', 'tunde', 'rosa', 'bashir', 'greta'].map((id) => [id, { height: 0.2, scale: 0.98 }]));
 const ready = new Map();
-const IMAGES = ['skin_c', 'skin_n', 'eye_c', 'lashes_c', 'teeth_c', 'tongue_c', 'brows_c', 'hair_c', 'hair_n', 'tache_c', 'hat_c', 'hat_n', 'suit_c', 'suit_n'];
+const IMAGES = ['skin', 'eye', 'lashes', 'teeth', 'tongue', 'brows', 'hair', 'tache', 'beard', 'hat', 'suit', 'glasses', 'scarf'].flatMap((n) => [`${n}_c`, `${n}_n`]);
 export async function loadPerson(id) {
   if (!REAL[id] || ready.has(id)) return ready.get(id);
-  const maps = {}, [scene] = await Promise.all([model(`people/${id}.glb`), ...IMAGES.map(async (n) => { maps[n] = await texture(`people/${id}_${n}.webp`, { srgb: n.endsWith('_c'), flipY: false }); })]);
+  const maps = {}, [scene] = await Promise.all([model(`people/${id}.glb`), ...IMAGES.filter((n) => has(`people/${id}_${n}.webp`)).map(async (n) => { maps[n] = await texture(`people/${id}_${n}.webp`, { srgb: n.endsWith('_c'), flipY: false }); })]);
   ready.set(id, { scene, maps }); return ready.get(id);
 }
 export const person = (id) => ready.get(id);
+/** Takes everybody except one person off the graphics card. They go back on by themselves if they are met again. */
+export function rest(except) { for (const [id, p] of ready) if (id !== except) for (const t of Object.values(p.maps)) t.dispose(); }
 
 // Light bleeds a little past the edge of a shadow on skin, and turns red as it does.
 function skinLight(m) {
@@ -26,20 +28,22 @@ function skinLight(m) {
 export function buildPerson(id, look) {
   const { scene, maps: t } = ready.get(id), { height, scale } = REAL[id], root = new THREE.Group(), body = scene.clone(true), P = {}; root.add(body); body.position.y = height; body.scale.setScalar(scale);
   body.traverse((o) => { if (o.isMesh) { P[o.name || o.parent.name] = o; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.geometry = o.geometry.clone(); if (o.morphTargetInfluences) o.morphTargetInfluences = o.morphTargetInfluences.slice(); } });
-  const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), strands = (map, o) => new THREE.MeshStandardMaterial({ map, roughness: 0.62, alphaTest: 0.32, alphaToCoverage: true, side: THREE.DoubleSide, ...o });
+  const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), strands = (map, o) => new THREE.MeshStandardMaterial({ map, roughness: 0.72, envMapIntensity: 0.6, alphaTest: 0.32, alphaToCoverage: true, side: THREE.DoubleSide, ...o });
   const M = {
-    skin: skinLight(new THREE.MeshPhysicalMaterial({ map: t.skin_c, normalMap: t.skin_n, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.5, vertexColors: true, clearcoat: 0.12, clearcoatRoughness: 0.42, envMapIntensity: 0.8 })),
-    eye: new THREE.MeshPhysicalMaterial({ map: t.eye_c, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03, color: '#d9d4d0' }),
-    lashes: strands(t.lashes_c, { alphaTest: 0.02, alphaToCoverage: false, transparent: true, depthWrite: false, opacity: 0.8 }), brows: strands(t.brows_c, { alphaTest: 0.12, alphaToCoverage: false, transparent: true, depthWrite: false }), tache: strands(t.tache_c, { alphaTest: 0.1, alphaToCoverage: false, transparent: true, depthWrite: false }),
-    hair: strands(t.hair_c, { normalMap: t.hair_n, vertexColors: true }), teeth: std({ map: t.teeth_c, roughness: 0.28 }), tongue: std({ map: t.tongue_c, roughness: 0.4 }),
-    hat: std({ map: t.hat_c, normalMap: t.hat_n, roughness: 0.95, side: THREE.DoubleSide }), suit: std({ map: t.suit_c, normalMap: t.suit_n, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.9, side: THREE.DoubleSide }),
+    skin: skinLight(new THREE.MeshPhysicalMaterial({ map: t.skin_c || null, normalMap: t.skin_n, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.5, vertexColors: true, clearcoat: 0.12, clearcoatRoughness: 0.42, envMapIntensity: 0.8 })),
+    eye: new THREE.MeshPhysicalMaterial({ map: t.eye_c || null, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03, color: '#d9d4d0' }),
+    lashes: strands(t.lashes_c, { alphaTest: 0.02, alphaToCoverage: false, transparent: true, depthWrite: false, opacity: 0.8 }), brows: strands(t.brows_c, { alphaTest: 0.12, alphaToCoverage: false, transparent: true, depthWrite: false }), tache: strands(t.tache_c || null, { alphaTest: 0.1, alphaToCoverage: false, transparent: true, depthWrite: false }),
+    hair: strands(t.hair_c || null, { normalMap: t.hair_n || null, vertexColors: true }), teeth: std({ map: t.teeth_c || null, roughness: 0.28 }), tongue: std({ map: t.tongue_c || null, roughness: 0.4 }),
+    beard: strands(t.beard_c || null, { normalMap: t.beard_n || null, alphaTest: 0.1, alphaToCoverage: false, transparent: true, depthWrite: true }), scarf: std({ map: t.scarf_c || null, normalMap: t.scarf_n || null, roughness: 0.95 }),
+    glasses: new THREE.MeshPhysicalMaterial({ map: t.glasses_c || null, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide }),
+    hat: std({ map: t.hat_c || null, normalMap: t.hat_n || null, roughness: 0.95, side: THREE.DoubleSide }), suit: std({ map: t.suit_c || null, normalMap: t.suit_n || null, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.9, side: THREE.DoubleSide }),
   };
   M.eyeL = M.eyeR = M.eye;
-  for (const [k, o] of Object.entries(P)) { o.material = M[k]; if (['lashes', 'brows', 'tache'].includes(k)) o.castShadow = false; }
+  for (const [k, o] of Object.entries(P)) { o.material = M[k]; if (['lashes', 'brows', 'tache', 'beard', 'glasses'].includes(k)) o.castShadow = false; }
   // two bones: the chest stays, the head turns, and the skin of the neck stretches between them
   const still = new THREE.Bone(), neck = new THREE.Bone(), at = new THREE.Vector3(); root.add(still); still.add(neck); neck.position.set(0, -1.15, -0.3); root.updateMatrixWorld(true);
   for (const [k, o] of Object.entries(P)) {
-    if (k === 'suit') continue;
+    if (k === 'suit' || k === 'scarf') continue;
     if (k.startsWith('eye')) { const c = new THREE.Group(); root.add(c); new THREE.Box3().setFromObject(o).getCenter(c.position); c.updateMatrixWorld(true); c.attach(o); neck.attach(c); P[k] = c; continue; }
     if (k !== 'skin') { neck.attach(o); continue; }
     const g = o.geometry, n = g.attributes.position.count, idx = new Uint16Array(n * 4), wt = new Float32Array(n * 4);

@@ -7,11 +7,12 @@ import { buildOffice, loadOffice, makeGrade, surface } from './office.js';
 import { LOGO } from '../brand/logo.js';
 import { ROOMS, placeEvidence } from './rooms.js';
 import { makeBust, mugshot } from './bust.js';
-import { REAL, buildPerson, loadPerson, person } from './person.js';
+import { has, url } from './assets.js';
+import { REAL, buildPerson, loadPerson, person, rest } from './person.js';
 
 
 const envFor = (r) => { const p = new THREE.PMREMGenerator(r), t = p.fromScene(new RoomEnvironment(), 0.04).texture; p.dispose(); return t; };
-export const photo = async (look) => { try { if (REAL[look.id]) await loadPerson(look.id).catch(() => {}); return mugshot(look, envFor); } catch (e) { console.warn('Could not take a photo, using the drawing', e.message); return null; } };
+export const photo = async (look) => { if (REAL[look.id] && has(`people/${look.id}_photo.webp`) && location.hash !== '#retake') return url(`people/${look.id}_photo.webp`); try { if (REAL[look.id]) await loadPerson(look.id).catch(() => {}); return mugshot(look, envFor); } catch (e) { console.warn('Could not take a photo, using the drawing', e.message); return null; } };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const SHELF = { roadster: [3.0, -0.75, 0], teapot: [0.85, -2.7, 0], sunflower: [-3.5, -3.7, 0], train: [-1.5, -0.95, 0], lighthouse: [6.9, -0.7, 0], magpie: [5.6, -2.9, 1.33], star: [-4.7, 0.1, 0], cup: [6.9, 2.7, 0] };
@@ -42,7 +43,7 @@ export default class World {
   tween(ms, fn, done) { if (calm()) { fn(1); done?.(); return; } this.tweens.push({ t: 0, ms, fn, done }); }
   move(eye, at, span, ms = 900) { const a = this.eye.clone(), b = this.at.clone(), s = this.span; this.tweens = this.tweens.filter((t) => t.tag !== 'cam'); const f = (k) => { const e = smooth(0, 1, k); this.eye.lerpVectors(a, eye, e); this.at.lerpVectors(b, at, e); this.span = lerp(s, span, e); this.fit(); }; if (!ms || calm()) f(1); else this.tweens.push({ t: 0, ms, fn: f, tag: 'cam' }); }
   swap(fn) { const n = (this.swapId = (this.swapId || 0) + 1); this.veil.style.opacity = 1; setTimeout(() => { if (n !== this.swapId) return; fn(); this.r.shadowMap.needsUpdate = true; requestAnimationFrame(() => requestAnimationFrame(() => { if (n === this.swapId) this.veil.style.opacity = 0; })); }, calm() ? 0 : 260); }
-  use(scene) { if (this.scene !== scene) { this.scene.remove(this.cam); if (this.scene !== this.desk && this.scene !== this.table) dispose(this.scene); this.scene = scene; const u = scene.userData; this.r.toneMapping = u.film ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = u.exposure || 1.05; scene.add(this.cam); } this.r.shadowMap.needsUpdate = true; }
+  use(scene) { if (this.scene !== scene) { this.scene.remove(this.cam); if (this.scene !== this.desk && this.scene !== this.table) dispose(this.scene); this.scene = scene; const u = scene.userData; rest(u.who); this.r.toneMapping = u.film && !u.rich ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = u.exposure || 1.05; scene.add(this.cam); } this.r.shadowMap.needsUpdate = true; }
 
   /* ---------- desk ---------- */
   buildDesk() {
@@ -104,7 +105,7 @@ export default class World {
       const m = add(s, box(5.4, 2.2, 0.06), phys('#0a1418', { roughness: 0.04, clearcoat: 1, envMapIntensity: 1.4 }), [2.6, 1.1, -3.93]); m.castShadow = false; for (const y of [-0.05, 2.25]) add(s, box(5.6, 0.12, 0.14), black(), [2.6, y, -3.9]);
       add(s, slab(9, 0.24, 3.4, 0.12), mat('#fff', { map: tex.wood('#4a2f24', '#22130e', [1.4, 0.9]), roughness: 0.35 }), [0, -2.75, 1.7]);
       const rec = group(s, [-1.55, -2.62, 1.6], 0.45, 0.8); add(rec, slab(1.5, 0.34, 1, 0.08), mat('#2c3d44', { roughness: 0.4, metalness: 0.5 }), [0, 0.17, 0]); this.reels = [-0.36, 0.36].map((x) => { const w = group(rec, [x, 0.38, -0.08]); add(w, cyl(0.28, 0.28, 0.05), mat('#dfe7ea')); for (let i = 0; i < 3; i++) add(w, box(0.1, 0.06, 0.2), black(), [Math.cos(i * 2.09) * 0.15, 0.01, Math.sin(i * 2.09) * 0.15], [0, -i * 2.09, 0]); return w; }); const led = add(rec, ball(0.04), new THREE.MeshBasicMaterial({ color: '#ff2450' }), [0.6, 0.36, 0.38]); led.castShadow = false;
-      const real = !!person(look.id); if (real) { s.userData = { film: true, exposure: 1.28 }; s.background.set('#0c0f10'); wall.color.set('#2b3231'); s.environmentIntensity = 0.2; } this.person = person(look.id) ? buildPerson(look.id, look) : makeBust(look); s.add(this.person);
+      const real = !!person(look.id); if (real) { s.userData = { film: true, rich: true, who: look.id, exposure: 0.92 }; s.background.set('#0c0f10'); wall.color.set('#2b3231'); s.environmentIntensity = 0.2; } this.person = person(look.id) ? buildPerson(look.id, look) : makeBust(look); s.add(this.person);
       const key = new THREE.SpotLight('#ffe3b8', 120, 16, 0.62, 0.65, 1.7); key.position.set(real ? 2.6 : 0.7, real ? 4.2 : 5, real ? 4.6 : 3); key.target.position.set(0, -0.4, 0); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 4; s.add(key, key.target); const rim = real ? new THREE.DirectionalLight('#a9bcc8', 1.7) : new THREE.DirectionalLight('#7fd0ff', 2.6); rim.position.set(-4, 2, -3); const soft = new THREE.PointLight('#cfe6f0', real ? 8 : 10, 9); soft.position.set(-2, 0.4, 4); s.add(rim, soft);
       this.use(s); this.eye.set(0, 0.1, 8.4); this.at.set(0, this.w < this.h ? -0.28 : -0.5, 0); this.span = this.w < this.h ? 25 : 34; this.mood = { talk: 0, stress: 0 }; this.goal = { talk: 0, stress: 0 }; this.fit();
     });

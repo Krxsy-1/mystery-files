@@ -5,7 +5,8 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const files = import.meta.glob('../assets/**/*.{webp,glb,hdr}', { eager: true, query: '?url', import: 'default' });
-const url = (name) => { const u = files[`../assets/${name}`]; if (!u) throw new Error(`Missing file: ${name}`); return u; };
+export const url = (name) => { const u = files[`../assets/${name}`]; if (!u) throw new Error(`Missing file: ${name}`); return u; };
+export const has = (name) => `../assets/${name}` in files;
 const kept = new Map();
 const once = (key, make) => { if (!kept.has(key)) kept.set(key, make().catch((e) => { kept.delete(key); throw e; })); return kept.get(key); };
 

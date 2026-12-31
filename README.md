@@ -58,7 +58,7 @@ npx @gltf-transform/cli meshopt BAKE/office_raw.glb src/assets/office/office.glb
 
 ## Build a character
 
-Recipes are in `tools/people.py`. `tools/human.py` puts the parts together and `tools/pack_people.sh` shrinks the result.
+Recipes are in `tools/people.py`. After changing anyone, run `tools/photos.py` to retake the police photos. `tools/human.py` puts the parts together and `tools/pack_people.sh` shrinks the result.
 
 ## Rights
 

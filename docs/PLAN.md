@@ -120,11 +120,13 @@ Each phase is one or more commits on `cinematic`, with its own tests and a priva
 - Moved to Phase 5: the zoom into the investigation board, because it needs the real board behind it.
 - Not done: texture compression to KTX2. WebP keeps the download small but uses more graphics memory. To be decided after a test on a real iPhone.
 
-### Phase 3 so far
+### Phase 3 results
 
-- Viktor is a realistic model: about 40,000 triangles, about 1.6 MB, with a turning head, moving eyes, blinking, speech and stress. He appears in interviews, confessions and suspect photos.
-- The other eleven wait for Kristen's approval of Viktor.
-- Any realistic character can be checked by adding `#meet-viktor` (or another name) to the link.
+- All twelve people are realistic models with turning heads, moving eyes, blinking, speech and stress. Kristen approved Viktor on 31 December 2026 and asked for a mix of skin tones, several of them dark-skinned Nigerians.
+- Every hair, hat, glasses, neck, beard and coat trait is unchanged, because the clues depend on them.
+- Line-ups use stored police photos, so a full model is only downloaded for an interview or a confession.
+- Any character can be checked by adding `#meet-viktor` (or another name) to the link.
+- Still drawn in the old style: the invented suspects in daily and endless cases, and the six scenes.
 
 ## 7. Protection
 
