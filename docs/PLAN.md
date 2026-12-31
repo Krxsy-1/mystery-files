@@ -126,7 +126,17 @@ Each phase is one or more commits on `cinematic`, with its own tests and a priva
 - Every hair, hat, glasses, neck, beard and coat trait is unchanged, because the clues depend on them.
 - Line-ups use stored police photos, so a full model is only downloaded for an interview or a confession.
 - Any character can be checked by adding `#meet-viktor` (or another name) to the link.
-- Still drawn in the old style: the invented suspects in daily and endless cases, and the six scenes.
+- The invented suspects in daily and endless cases are photographs too: ten people in layers, put together for each case. Each hair and beard layer is checked against its colour word, because colour is a clue.
+
+### Phase 4 results
+
+- All six stories are the ones Kristen approved on 30 December 2026. Chapter 3 has five suspects, the others six. No culprit can be named for certain until at least one lie is caught.
+- Six new scenes: house party, hotel kitchen, Tunde's flat, boys' room, Percy's compound and the campus computer lab. Each is one model with its light baked in Blender, drawn at about 60,000 to 100,000 triangles.
+- The detective turns but does not walk, so surfaces that can never be seen are left out and the detail goes to what is close.
+- Every clue was measured for how much of it can be seen from where the detective stands. The lowest is 60 percent, behind a ladder.
+- Only one scene is on the graphics card at a time. If a scene cannot be downloaded, a plain room takes its place so the case can still be solved.
+- The daily and endless cases have 24 new stories and mostly Nigerian names.
+- Not done: walk points. Turning, zoom and hints cover every clue for now.
 
 ## 7. Protection
 

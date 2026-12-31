@@ -45,6 +45,7 @@ export default function Story({ st, setSt, solvedBefore, paused, onPause, onDone
   const c = CHAPTERS[st.id - 1];
   const cast = useMemo(() => c.suspects.map((id, i) => ({ ...who(id), key: id, id: i })), [c]);
   const [held, setHeld] = useState(null);      // evidence in hand
+  const [wait, setWait] = useState(false);     // the scene is still on its way
   const [line, setLine] = useState(null);      // flavour text in the scene
   const [talk, setTalk] = useState(null);      // witness being interviewed
   const [dossier, setDossier] = useState(null);
@@ -61,10 +62,10 @@ export default function Story({ st, setSt, solvedBefore, paused, onPause, onDone
   const find = useCallback((id) => { if (live.current.found.includes(id)) return; play('shutter'); buzz(20); setLine(null); setHeld(id); stage()?.inspect(id); }, []);
   useEffect(() => {
     if (st.phase !== 'scene') return;
-    stage()?.room(c.room, c.evidence.filter((e) => !live.current.found.includes(e.id)), { onFind: find, onSay: (t) => { play('tap'); setLine(t || 'Nothing there. Keep looking.'); } });
+    stage()?.room(c.room, c.evidence.filter((e) => !live.current.found.includes(e.id)), { onFind: find, onSay: (t) => { play('tap'); setLine(t || 'Nothing there. Keep looking.'); }, onWait: setWait });
     return () => stage()?.inspect(null);
   }, [st.phase, c, find]);
-  useEffect(() => { stage()?.prepare([...c.interviews.map((i) => i.who), c.culprit]); }, [c]);
+  useEffect(() => { stage()?.warm(c.room); stage()?.prepare([...c.interviews.map((i) => i.who), c.culprit]); }, [c]);
   useEffect(() => { if (st.phase === 'talk') stage()?.interview(who(talk || c.interviews[0].who)); }, [st.phase, talk, c]);
   useEffect(() => { if (st.phase === 'confess') stage()?.interview(who(c.culprit)); }, [st.phase, c]);
 
@@ -81,7 +82,7 @@ export default function Story({ st, setSt, solvedBefore, paused, onPause, onDone
       <div className="flex items-start justify-between gap-3"><h2 className="text-headline">{c.title}</h2><CloseButton onClick={onLeave} /></div>
       <p className="mt-1 text-lg font-semibold">{c.place}</p>
       <div className="mt-4 space-y-3 text-lg leading-snug"><p>Detective,</p>{c.letter.map((t) => <p key={t}>{t}</p>)}<p className="font-display text-xl">Chief Imani Cole</p></div>
-      <ul className="mt-4 grid grid-cols-6 gap-1.5">{cast.map((s) => <li key={s.key} className="min-w-0"><Photo s={s} className="aspect-[4/5] w-full rounded-lg" /><span className="block truncate text-center text-base font-semibold">{s.name}</span></li>)}</ul>
+      <ul className="mt-4 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${cast.length}, minmax(0, 1fr))` }}>{cast.map((s) => <li key={s.key} className="min-w-0"><Photo s={s} className="aspect-[4/5] w-full rounded-lg" /><span className="block truncate text-center text-base font-semibold">{s.name}</span></li>)}</ul>
       <button type="button" data-go="" onClick={() => go('scene')} className="btn btn-ink mt-5 min-h-15 w-full text-xl">Go to the scene</button>
     </Dialog>
   );

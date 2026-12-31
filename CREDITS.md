@@ -3,6 +3,7 @@
 ## Made for this game
 
 - The office model, its lighting, the city outside and every surface texture were built for Mystery Files in Blender and Python. The scripts are in `tools/`, so they can be rebuilt.
+- The six crime scenes, their light, their surface textures and all the evidence were made the same way.
 - Sound and music are generated in the browser by `src/audio.js`.
 - The Frame. by Kris name, logo and logo animation belong to Frame by Kris.
 
@@ -26,6 +27,8 @@ Built with `tools/human.py` from MakeHuman Community parts (https://static.makeh
 | Sweater worn by Ingrid (`mindfront_knitted_sweater_01`) | Mindfront | http://www.makehumancommunity.org/node/660 |
 
 Some of these files carry an older note from the export tool that mentions AGPL3. The licences above are the ones the MakeHuman Community publishes for each part.
+
+The ten everyday suspects in the daily and endless cases use the same parts.
 
 ## Open source
 

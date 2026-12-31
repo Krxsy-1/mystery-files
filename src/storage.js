@@ -26,8 +26,8 @@ export const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1
 export const liveStreak = (d) => (d.last === dayKey() || d.last === yesterday() ? d.streak : 0);
 
 export const REWARDS = [
-  ['roadster', 'Model roadster', 'Solve chapter 1'], ['teapot', 'Emerald teapot', 'Solve chapter 2'], ['sunflower', 'Tiny sunflower', 'Solve chapter 3'], ['train', 'Brass engine', 'Solve chapter 4'],
-  ['lighthouse', 'Harbour light', 'Solve chapter 5'], ['magpie', 'The Magpie', 'Solve chapter 6'], ['star', 'Daily star', 'Solve the daily case 3 days in a row'], ['cup', 'Long service cup', 'Solve 8 cases in one endless run'],
+  ['roadster', 'Model roadster', 'Solve chapter 1'], ['teapot', 'Empty chickwizz box', 'Solve chapter 2'], ['sunflower', 'Unplugged washing machine', 'Solve chapter 3'], ['train', 'Phone that knows too much', 'Solve chapter 4'],
+  ['lighthouse', 'Percy’s jerry can', 'Solve chapter 5'], ['magpie', 'The Magpie', 'Solve chapter 6'], ['star', 'Daily star', 'Solve the daily case 3 days in a row'], ['cup', 'Long service cup', 'Solve 8 cases in one endless run'],
 ];
 export function owned(d) {
   const o = ['roadster', 'teapot', 'sunflower', 'train', 'lighthouse', 'magpie'].filter((_, i) => d.story[i + 1]);

@@ -6,14 +6,16 @@ import { TROPHIES, evidence, folder, paperTex, sheet } from './props.js';
 import { buildOffice, loadOffice, makeGrade, surface } from './office.js';
 import { LOGO } from '../brand/logo.js';
 import { ROOMS, placeEvidence } from './rooms.js';
+import { buildScene, loadScene, plainScene, restScenes, sceneReady } from './scene.js';
 import { makeBust, mugshot } from './bust.js';
 import { has, url } from './assets.js';
 import { nameOf } from '../look.js';
+import { compose } from '../faces.js';
 import { REAL, buildPerson, loadPerson, person, rest } from './person.js';
 
 
 const envFor = (r) => { const p = new THREE.PMREMGenerator(r), t = p.fromScene(new RoomEnvironment(), 0.04).texture; p.dispose(); return t; };
-export const photo = async (suspect) => { const look = { ...suspect, id: nameOf(suspect) }; if (REAL[look.id] && has(`people/${look.id}_photo.webp`) && location.hash !== '#retake') return url(`people/${look.id}_photo.webp`); try { if (REAL[look.id]) await loadPerson(look.id).catch(() => {}); return mugshot(look, envFor); } catch (e) { console.warn('Could not take a photo, using the drawing', e.message); return null; } };
+export const photo = async (suspect) => { const look = { ...suspect, id: nameOf(suspect) }; if (REAL[look.id] && has(`people/${look.id}_photo.webp`) && location.hash !== '#retake') return url(`people/${look.id}_photo.webp`); try { if (!look.id) { const u = await compose(look).catch((e) => console.warn('Using a drawn suspect', e.message)); if (u) return u; } if (REAL[look.id]) await loadPerson(look.id).catch(() => {}); return mugshot(look, envFor); } catch (e) { console.warn('Could not take a photo, using the drawing', e.message); return null; } };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const SHELF = { roadster: [3.0, -0.75, 0], teapot: [0.85, -2.7, 0], sunflower: [-3.5, -3.7, 0], train: [-1.5, -0.95, 0], lighthouse: [6.9, -0.7, 0], magpie: [5.6, -2.9, 1.33], star: [-4.7, 0.1, 0], cup: [6.9, 2.7, 0] };
@@ -44,7 +46,7 @@ export default class World {
   tween(ms, fn, done) { if (calm()) { fn(1); done?.(); return; } this.tweens.push({ t: 0, ms, fn, done }); }
   move(eye, at, span, ms = 900) { const a = this.eye.clone(), b = this.at.clone(), s = this.span; this.tweens = this.tweens.filter((t) => t.tag !== 'cam'); const f = (k) => { const e = smooth(0, 1, k); this.eye.lerpVectors(a, eye, e); this.at.lerpVectors(b, at, e); this.span = lerp(s, span, e); this.fit(); }; if (!ms || calm()) f(1); else this.tweens.push({ t: 0, ms, fn: f, tag: 'cam' }); }
   swap(fn) { const n = (this.swapId = (this.swapId || 0) + 1); this.veil.style.opacity = 1; setTimeout(() => { if (n !== this.swapId) return; fn(); this.r.shadowMap.needsUpdate = true; requestAnimationFrame(() => requestAnimationFrame(() => { if (n === this.swapId) this.veil.style.opacity = 0; })); }, calm() ? 0 : 260); }
-  use(scene) { if (this.scene !== scene) { this.scene.remove(this.cam); if (this.scene !== this.desk && this.scene !== this.table) dispose(this.scene); this.scene = scene; const u = scene.userData; rest(u.who); this.r.toneMapping = u.film && !u.rich ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = u.exposure || 1.05; scene.add(this.cam); } this.r.shadowMap.needsUpdate = true; }
+  use(scene) { if (this.scene !== scene) { this.scene.remove(this.cam); if (this.scene !== this.desk && this.scene !== this.table) { dispose(this.scene); this.scene.userData.free?.(); } this.scene = scene; const u = scene.userData; rest(u.who); restScenes(u.room); this.r.toneMapping = u.film && !u.rich && !u.room ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = u.exposure || 1.05; scene.add(this.cam); } this.r.shadowMap.needsUpdate = true; }
 
   /* ---------- desk ---------- */
   buildDesk() {
@@ -78,16 +80,21 @@ export default class World {
   openFolder(i, done) { const f = this.packs[i], p = f.position; this.move(V(p.x, 5.2, p.z + 1.6), V(p.x, 0, p.z), 34, 650); this.tween(650, (k) => { f.userData.hinge.rotation.z = smooth(0.15, 1, k) * 2.6; this.r.shadowMap.needsUpdate = true; }, done); }
 
   /* ---------- crime scene ---------- */
-  room(id, items, { onFind, onSay }) {
-    this.view = 'room'; Object.assign(this, { onFind, onSay });
+  /** Starts fetching a crime scene early, so the door opens at once. */
+  warm(id) { loadScene(id).catch(() => {}); }
+  room(id, items, on) {
+    this.view = 'room'; Object.assign(this, { onFind: on.onFind, onSay: on.onSay });
+    if (sceneReady(id)) return this.enter(id, items);
+    const ask = (this.asked = {}); this.veil.style.opacity = 1; on.onWait?.(true);
+    loadScene(id).catch((e) => console.warn('Using a plain room', e.message)).then(() => { if (ask !== this.asked) return; on.onWait?.(false); if (this.view === 'room') this.enter(id, items); });
+  }
+  enter(id, items) {
     this.swap(() => {
-      const R = ROOMS[id], s = new THREE.Scene(); s.background = new THREE.Color('#081319'); s.environment = this.env; s.environmentIntensity = 0.34; this.root = group(s); R.build(this.root); this.items = placeEvidence(this.root, id, items);
-      const [kc, ki, kp] = R.key, key = new THREE.SpotLight(kc, ki, 24, 1.15, 0.8, 1.6); key.position.set(...kp); key.target.position.set(0, 0, -2.4); key.castShadow = true; key.shadow.mapSize.set(1536, 1536); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.03; key.shadow.radius = 5; s.add(key, key.target);
-      s.add(new THREE.HemisphereLight(...R.fill)); for (const [c, i, p] of R.accent) { const l = new THREE.PointLight(c, i, 9, 1.7); l.position.set(...p); s.add(l); }
-      this.use(s); Object.assign(this.look, { yaw: 0, pitch: -0.13, ty: 0, tp: -0.13, zoom: 1 }); this.eye.set(0, 2.45, id === 'train' ? 3.7 : 4.2); this.span = this.wide = this.w < this.h ? 37 : 52; this.sway = this.root.userData.sway; this.fit();
+      const R = ROOMS[id], s = new THREE.Scene(); s.userData.room = id; this.root = group(s); (sceneReady(id) ? buildScene : plainScene)(this.root, id, this.r, s); R.live?.(this.root); this.items = placeEvidence(this.root, id, items);
+      this.tweens = this.tweens.filter((t) => t.tag !== 'cam'); this.use(s); Object.assign(this.look, { yaw: 0, pitch: -0.13, ty: 0, tp: -0.13, zoom: 1 }); this.eye.set(0, 2.45, 4.2); this.span = this.wide = this.w < this.h ? 37 : 52; this.fit();
     });
   }
-  dropEvidence(id) { const e = this.items?.find((x) => x.userData.evidence === id); if (!e) return; this.items = this.items.filter((x) => x !== e); e.parent.remove(e); this.r.shadowMap.needsUpdate = true; }
+  dropEvidence(id) { const e = this.items?.find((x) => x.userData.evidence === id); if (!e) return; this.items = this.items.filter((x) => x !== e); e.parent.remove(e); e.userData.shade?.removeFromParent(); this.r.shadowMap.needsUpdate = true; }
   inspect(id) { dispose(this.close); this.close.clear(); this.held = null; if (!id) return; const g = group(this.close, [0, 0, -3.1]), e = evidence(id); g.add(e); const b = new THREE.Box3().setFromObject(e), d = b.getSize(V(0, 0, 0)); const free = 1 - (this.inset + this.top) / this.h, hv = 2 * 3.1 * Math.tan(THREE.MathUtils.degToRad(this.cam.fov / 2)), room = Math.min(hv * free, (hv * (this.w - this.side)) / this.h); e.scale.setScalar((room * 0.52) / Math.max(d.x, d.y, d.z)); e.traverse((m) => { if (m.isMesh) { m.castShadow = m.receiveShadow = false; m.renderOrder = 10; } }); const l = new THREE.PointLight('#ffffff', 7, 6); l.position.set(0.8, 1.2, 1.6); const disc = add(g, new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ color: '#93a198', transparent: true, opacity: 0.95, depthWrite: false }), [0, 0, -0.9]); disc.castShadow = false; g.add(l); this.held = { e, flat: d.y < 0.08 }; this.tween(350, (k) => g.scale.setScalar(0.4 + 0.6 * smooth(0, 1, k))); }
   hint(id) { const e = this.items?.find((x) => x.userData.evidence === id); if (!e) return; const p = e.position; this.look.ty = THREE.MathUtils.clamp(-Math.atan2(p.x - this.eye.x, this.eye.z - p.z), -1, 1); this.look.tp = THREE.MathUtils.clamp(Math.atan2(p.y - this.eye.y, this.eye.distanceTo(p)), -0.6, 0.25); const r = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 48), new THREE.MeshBasicMaterial({ color: '#ffe2ad', transparent: true, depthTest: false, side: THREE.DoubleSide })); r.position.copy(p); r.renderOrder = 20; this.scene.add(r); const t0 = performance.now(); r.onBeforeRender = () => { const k = (performance.now() - t0) / 5000; r.quaternion.copy(this.cam.quaternion); r.scale.setScalar(1 + 0.18 * Math.sin(k * 20)); r.material.opacity = k < 0.8 ? 1 : (1 - k) * 5; }; setTimeout(() => r.parent?.remove(r), 5000); }
 
@@ -131,7 +138,7 @@ export default class World {
     if (this.view === 'files' && this.packs) { const h = ray.intersectObjects(this.packs, true)[0]; let o = h?.object; while (o && o.userData.pick === undefined) o = o.parent; if (o) this.onPick(o.userData.pick); }
     if (this.view === 'room' && this.items) {
       let best = null, bd = 40; const p = V(0, 0, 0); for (const e of this.items) { p.copy(e.position).project(this.cam); if (p.z > 1) continue; const d = Math.hypot(((p.x + 1) / 2) * this.w - x, ((1 - p.y) / 2) * this.h - y); if (d < bd) { bd = d; best = e; } }
-      if (best) return this.onFind(best.userData.evidence); const h = ray.intersectObject(this.root, true)[0]; let o = h?.object; while (o && !o.userData.say) o = o.parent; this.onSay(o ? o.userData.say : null);
+      if (best) return this.onFind(best.userData.evidence); const h = ray.intersectObject(this.root, true).find((q) => !q.object.userData.ghost); this.onSay(h ? this.root.userData.say?.(h.point) || null : null);
     }
   }
   /** Where a piece of evidence is on screen, for tests and assistive use. */
@@ -141,7 +148,7 @@ export default class World {
     const now = performance.now(), raw = now - this.clock; if (document.hidden) { this.clock = now; return; } const dt = Math.min(60, raw); this.clock = now; const t = now / 1000, still = calm();
     if (raw > 34 && raw < 400) { if (++this.slow > 45 && this.dpr > 0.8) { this.dpr = Math.max(0.8, this.dpr * 0.82); this.slow = 0; this.r.setPixelRatio(this.dpr); this.r.setSize(this.w, this.h, false); } } else this.slow = Math.max(0, this.slow - 1);
     for (const w of [...this.tweens]) { w.t += dt; const k = Math.min(1, w.t / w.ms); w.fn(k); if (k >= 1) { this.tweens = this.tweens.filter((q) => q !== w); w.done?.(); } }
-    const c = this.cam; if (this.view === 'room' && this.root) { const l = this.look, e = still ? 1 : 1 - Math.exp(-dt / 90); l.yaw += (l.ty - l.yaw) * e; l.pitch += (l.tp - l.pitch) * e; c.position.copy(this.eye); if (this.sway && !still) { c.position.x += Math.sin(t * 2.1) * 0.02; c.position.y += Math.sin(t * 5.3) * 0.008; } c.rotation.set(l.pitch, l.yaw, 0, 'YXZ'); if (this.root.userData.spin && !still) this.root.userData.spin.rotation.y = t * 0.4; }
+    const c = this.cam; if (this.view === 'room' && this.root) { const l = this.look, e = still ? 1 : 1 - Math.exp(-dt / 90); l.yaw += (l.ty - l.yaw) * e; l.pitch += (l.tp - l.pitch) * e; c.position.copy(this.eye); c.rotation.set(l.pitch, l.yaw, 0, 'YXZ'); if (!still) this.root.userData.tick?.(t); }
     else { c.position.copy(this.eye); c.lookAt(this.at); }
     if (this.scene === this.desk && this.office.live(t, dt, still)) this.onThunder?.();
     if (this.view === 'interview' && this.person) { const k = 1 - Math.exp(-dt / 140); for (const q of ['talk', 'stress']) this.mood[q] += (this.goal[q] - this.mood[q]) * k; if (!still) { this.person.userData.live(t, { ...this.mood, gx: this.gaze.x * 0.5, gy: this.gaze.y * 0.5 }); for (const r of this.reels) r.rotation.y = -t * 1.4; if ((this.tick = (this.tick || 0) + 1) % 3 === 0) this.r.shadowMap.needsUpdate = true; } else this.person.userData.live(1, this.goal); }
