@@ -13,6 +13,8 @@ export async function loadPerson(id) {
   ready.set(id, { scene, maps }); return ready.get(id);
 }
 export const person = (id) => ready.get(id);
+/** Lets the photo tool (tools/layers) dress a character that is not part of the game. */
+export const bring = (id, data) => { REAL[id] = REAL.otto; ready.set(id, data); };
 /** Takes everybody except one person off the graphics card. They go back on by themselves if they are met again. */
 export function rest(except) { for (const [id, p] of ready) if (id !== except) for (const t of Object.values(p.maps)) t.dispose(); }
 
@@ -39,7 +41,7 @@ export function buildPerson(id, look) {
     hat: std({ map: t.hat_c || null, normalMap: t.hat_n || null, roughness: 0.95, side: THREE.DoubleSide }), suit: std({ map: t.suit_c || null, normalMap: t.suit_n || null, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.9, side: THREE.DoubleSide }),
   };
   M.eyeL = M.eyeR = M.eye;
-  for (const [k, o] of Object.entries(P)) { o.material = M[k]; if (['lashes', 'brows', 'tache', 'beard', 'glasses'].includes(k)) o.castShadow = false; }
+  for (const [k, o] of Object.entries(P)) { o.material = M[k]; o.userData.part = k; if (['lashes', 'brows', 'tache', 'beard', 'glasses'].includes(k)) o.castShadow = false; }
   // two bones: the chest stays, the head turns, and the skin of the neck stretches between them
   const still = new THREE.Bone(), neck = new THREE.Bone(), at = new THREE.Vector3(); root.add(still); still.add(neck); neck.position.set(0, -1.15, -0.3); root.updateMatrixWorld(true);
   for (const [k, o] of Object.entries(P)) {
@@ -49,7 +51,7 @@ export function buildPerson(id, look) {
     const g = o.geometry, n = g.attributes.position.count, idx = new Uint16Array(n * 4), wt = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) { const w = smooth(-1.32, -0.78, at.fromBufferAttribute(g.attributes.position, i).applyMatrix4(o.matrixWorld).y); idx[i * 4 + 1] = 1; wt[i * 4] = 1 - w; wt[i * 4 + 1] = w; }
     g.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(wt, 4));
-    const q = new THREE.SkinnedMesh(g, o.material); q.name = 'skin'; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.morphTargetDictionary = o.morphTargetDictionary; q.morphTargetInfluences = o.morphTargetInfluences.slice();
+    const q = new THREE.SkinnedMesh(g, o.material); q.name = q.userData.part = 'skin'; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.morphTargetDictionary = o.morphTargetDictionary; q.morphTargetInfluences = o.morphTargetInfluences.slice();
     o.parent.add(q); q.position.copy(o.position); q.quaternion.copy(o.quaternion); q.scale.copy(o.scale); o.parent.remove(o); q.updateMatrixWorld(true); q.bind(new THREE.Skeleton([still, neck])); P.skin = q;
   }
 

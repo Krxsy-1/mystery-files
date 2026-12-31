@@ -3,6 +3,7 @@ DATA is mpfb2's src/mpfb/data folder, PACKS holds the unpacked asset packs. Reci
 import sys, os, gzip, json, glob, math, re
 import numpy as np, cv2
 from people import PEOPLE
+if re.fullmatch(r'[mf]\d[a-d]', sys.argv[1]): import extras  # daily and endless suspects
 NAME, DATA, PACKS, OUT = sys.argv[1:5]; R = PEOPLE[NAME]; os.makedirs(OUT, exist_ok=True)
 FU = f'{PACKS}/faceunits01/targets'
 
@@ -141,7 +142,7 @@ thin = {**{n: 6500 / len(obs[n].data.polygons) for n in ('hat', 'hair', 'suit', 
 for n, r in thin.items():
     if len(obs[n].data.polygons) > 3000: C.view_layer.objects.active = obs[n]; q = obs[n].modifiers.new('d', 'DECIMATE'); q.ratio = r; bpy.ops.object.modifier_apply(modifier='d')
 # soft contact shadows, kept in the vertex colours
-S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'; S.cycles.samples = 48; w_ = bpy.data.worlds.new('w'); S.world = w_; w_.light_settings.distance = 1.1
+S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'; S.cycles.samples = 12 if R.get('quick') else 48; w_ = bpy.data.worlds.new('w'); S.world = w_; w_.light_settings.distance = 1.1
 for n in ('lashes', 'tache', 'brows', 'beard', 'glasses'):
     if n in obs: obs[n].visible_diffuse = obs[n].visible_shadow = False; obs[n].hide_render = True
 for n in ('skin', 'suit', 'hat', 'hair', 'eyeL', 'eyeR', 'teeth', 'tongue', 'scarf'):
@@ -171,3 +172,7 @@ if 'lips' in R:   # lip colour goes exactly where the lip shapes move the skin
         if w > .02: cv2.fillPoly(LM, [np.array([[VT[c[1], 0] * 1024, (1 - VT[c[1], 1]) * 1024] for c in q]).round().astype(np.int32)], float(w))
     R['lipmask'] = cv2.GaussianBlur(LM, (0, 0), 2.2)
 run(R, NAME, PACKS, rd, save, normal, fits)
+if 'dyes' in R:   # the same person in every coat and hair colour
+    for kind, field, keep in (('coat', 'coat', ('suit_c',)), ('hair', 'hairc', ('hair_c', 'tache_c', 'beard_c', 'brows_c'))):
+        for word, rgb in R['dyes'][kind].items():
+            run({**R, field: rgb}, f'{NAME}_{word}', PACKS, rd, lambda im, n, size, q=88: n in keep and cv2.imwrite(f'{OUT}/{NAME}_{word}_{n}.webp', cv2.resize(im, (size, round(im.shape[0] * size / im.shape[1])), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 86]), normal, fits)

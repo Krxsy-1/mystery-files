@@ -45,8 +45,8 @@ export const shuffle = (a) => {
 };
 
 /* ---------- suspects ---------- */
-const NAMES_F = ['Ada', 'Ngozi', 'Zainab', 'Folake', 'Mei', 'Ingrid', 'Rosa', 'Priya', 'Colette', 'Dot', 'Hazel', 'Imani', 'Yuki', 'Greta', 'Bisi', 'Sade', 'Nadia', 'Winnie', 'Esther', 'Opal'];
-const NAMES_M = ['Tunde', 'Emeka', 'Chidi', 'Bashir', 'Otto', 'Hugo', 'Rafael', 'Kofi', 'Dmitri', 'Felix', 'Jonah', 'Viktor', 'Omar', 'Luca', 'Percy', 'Angus', 'Sven', 'Obi', 'Ravi', 'Walt'];
+const NAMES_F = ['Ada', 'Ngozi', 'Zainab', 'Folake', 'Amaka', 'Ingrid', 'Rosa', 'Halima', 'Colette', 'Uju', 'Ebele', 'Simi', 'Temi', 'Greta', 'Bisi', 'Sade', 'Aisha', 'Chioma', 'Esther', 'Kemi'];
+const NAMES_M = ['Tunde', 'Emeka', 'Chidi', 'Bashir', 'Otto', 'Hugo', 'Musa', 'Kofi', 'Segun', 'Femi', 'Ikenna', 'Viktor', 'Yusuf', 'Dayo', 'Percy', 'Nnamdi', 'Efe', 'Obi', 'Kunle', 'Wale'];
 
 export const ATTRS = {
   coat: ['red', 'blue', 'green', 'yellow'],
