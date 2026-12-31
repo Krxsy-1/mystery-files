@@ -8,11 +8,12 @@ import { LOGO } from '../brand/logo.js';
 import { ROOMS, placeEvidence } from './rooms.js';
 import { makeBust, mugshot } from './bust.js';
 import { has, url } from './assets.js';
+import { nameOf } from '../look.js';
 import { REAL, buildPerson, loadPerson, person, rest } from './person.js';
 
 
 const envFor = (r) => { const p = new THREE.PMREMGenerator(r), t = p.fromScene(new RoomEnvironment(), 0.04).texture; p.dispose(); return t; };
-export const photo = async (look) => { if (REAL[look.id] && has(`people/${look.id}_photo.webp`) && location.hash !== '#retake') return url(`people/${look.id}_photo.webp`); try { if (REAL[look.id]) await loadPerson(look.id).catch(() => {}); return mugshot(look, envFor); } catch (e) { console.warn('Could not take a photo, using the drawing', e.message); return null; } };
+export const photo = async (suspect) => { const look = { ...suspect, id: nameOf(suspect) }; if (REAL[look.id] && has(`people/${look.id}_photo.webp`) && location.hash !== '#retake') return url(`people/${look.id}_photo.webp`); try { if (REAL[look.id]) await loadPerson(look.id).catch(() => {}); return mugshot(look, envFor); } catch (e) { console.warn('Could not take a photo, using the drawing', e.message); return null; } };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const SHELF = { roadster: [3.0, -0.75, 0], teapot: [0.85, -2.7, 0], sunflower: [-3.5, -3.7, 0], train: [-1.5, -0.95, 0], lighthouse: [6.9, -0.7, 0], magpie: [5.6, -2.9, 1.33], star: [-4.7, 0.1, 0], cup: [6.9, 2.7, 0] };
