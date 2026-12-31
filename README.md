@@ -56,6 +56,10 @@ python3 tools/pack.py TEX BAKE skyline.webp src/assets/office
 npx @gltf-transform/cli meshopt BAKE/office_raw.glb src/assets/office/office.glb --level high --quantize-position 16
 ```
 
+## Build a character
+
+Recipes are in `tools/people.py`. `tools/human.py` puts the parts together and `tools/pack_people.sh` shrinks the result.
+
 ## Rights
 
 Third-party work is listed in `CREDITS.md`.

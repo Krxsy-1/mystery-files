@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CASES } from './cases.js';
+import Meet from './Meet.jsx';
 import { MAX_BADGES, MAX_LABS, buildCase, rankFor, scoreCase, seeded, shuffle, stillPossible } from './engine.js';
 import { REWARDS, addRecord, dayKey, liveStreak, load, owned, save, yesterday } from './storage.js';
 import { buzz, play, setMusic, setRain, setSound, suspend, unlock } from './audio.js';
@@ -65,7 +66,7 @@ export default function App() {
   useEffect(() => { preloadStage().catch(() => {}); return unmountStage; }, []);
   const have = owned(data), haveKey = have.join();
   useEffect(() => { if (screen !== 'start' && screen !== 'files') return; stage()?.setTrophies(haveKey ? haveKey.split(',') : []); }, [screen, haveKey]);
-  useEffect(() => { if (screen === 'start') stage()?.title(); }, [screen]);
+  useEffect(() => { if (screen === 'start' && !location.hash.startsWith('#meet-')) stage()?.title(); }, [screen]);
   const nextOpen = Math.min(6, Object.keys(data.story).length + 1);
   const stateOf = (id) => (data.story[id] ? 'solved' : id <= nextOpen ? 'open' : 'locked');
   const pickFile = useRef(null);
@@ -282,8 +283,9 @@ export default function App() {
       <div ref={veil} className="pointer-events-none fixed inset-0 bg-night-deep transition-opacity duration-250" aria-hidden="true" />
 
       {intro && <Intro leaving={leaving} onReady={introDone} />}
-      {screen === 'start' && <StartScreen inert={!!sheet || !data.adult} data={data} streak={liveStreak(data.daily)} dailyDone={dailyDone} soundOn={soundOn} onSound={toggleAll} onDaily={startDaily} onEndless={startRun}
+      {screen === 'start' && !location.hash.startsWith('#meet-') && <StartScreen inert={!!sheet || !data.adult} data={data} streak={liveStreak(data.daily)} dailyDone={dailyDone} soundOn={soundOn} onSound={toggleAll} onDaily={startDaily} onEndless={startRun}
         onStory={openStory} onHelp={() => { play('paper'); setSheet('help'); }} onRecords={() => { play('paper'); setSheet('records'); }} onDesk={() => { play('paper'); setSheet('desk'); }} />}
+      {screen === 'start' && !intro && location.hash.startsWith('#meet-') && <Meet id={location.hash.slice(6)} />}
       {screen === 'files' && (
         <main className="pointer-events-none fixed inset-0 z-10">
           <h1 className="sr-only">Story files</h1>
@@ -316,7 +318,7 @@ export default function App() {
           quitLabel={g.file.daily ? 'Give up on today' : 'End this run'} quitNote={g.file.daily ? 'This counts as your try for today.' : `Your score of ${g.score.toLocaleString('en-US')} will be saved.`}
           onQuit={() => { if (g.file.daily) { closeDaily(false, 0); setPaused(false); setScreen('start'); } else finishRun(true); }} />
       )}
-      {screen === 'start' && !intro && !data.adult && (
+      {screen === 'start' && !intro && !data.adult && !location.hash.startsWith('#meet-') && (
         <Dialog label="For adults only">
           <h2 className="text-4xl">18 and over only</h2>
           <p className="mt-3 text-lg leading-snug">These stories are for adults. They involve vaping, cheating and leaked private pictures. Nothing explicit is shown, and everybody in them is an adult.</p>

@@ -20,7 +20,7 @@ const once = (k, f) => { if (!memo[k]) { memo[k] = f(); memo[k].userData.shared 
 /** Frees everything a finished scene put on the graphics card, except what is shared. */
 export function dispose(o) {
   o.traverse((m) => {
-    m.geometry?.dispose(); if (m.isLight) m.dispose();
+    m.geometry?.dispose(); m.skeleton?.dispose(); if (m.isLight) m.dispose();
     for (const k of [m.material].flat()) { if (!k || k.userData.shared) continue; for (const v of Object.values(k)) if (v?.isTexture && !v.userData.shared) v.dispose(); k.dispose(); }
   });
 }

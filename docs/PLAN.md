@@ -120,6 +120,12 @@ Each phase is one or more commits on `cinematic`, with its own tests and a priva
 - Moved to Phase 5: the zoom into the investigation board, because it needs the real board behind it.
 - Not done: texture compression to KTX2. WebP keeps the download small but uses more graphics memory. To be decided after a test on a real iPhone.
 
+### Phase 3 so far
+
+- Viktor is a realistic model: about 40,000 triangles, about 1.6 MB, with a turning head, moving eyes, blinking, speech and stress. He appears in interviews, confessions and suspect photos.
+- The other eleven wait for Kristen's approval of Viktor.
+- Any realistic character can be checked by adding `#meet-viktor` (or another name) to the link.
+
 ## 7. Protection
 
 - Nothing is pushed to `main` until the final approval.

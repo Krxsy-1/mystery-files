@@ -7,10 +7,11 @@ import { buildOffice, loadOffice, makeGrade, surface } from './office.js';
 import { LOGO } from '../brand/logo.js';
 import { ROOMS, placeEvidence } from './rooms.js';
 import { makeBust, mugshot } from './bust.js';
+import { REAL, buildPerson, loadPerson, person } from './person.js';
 
 
 const envFor = (r) => { const p = new THREE.PMREMGenerator(r), t = p.fromScene(new RoomEnvironment(), 0.04).texture; p.dispose(); return t; };
-export const photo = (look) => { try { return mugshot(look, envFor); } catch (e) { console.warn('Could not take a photo, using the drawing', e.message); return null; } };
+export const photo = async (look) => { try { if (REAL[look.id]) await loadPerson(look.id).catch(() => {}); return mugshot(look, envFor); } catch (e) { console.warn('Could not take a photo, using the drawing', e.message); return null; } };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const SHELF = { roadster: [3.0, -0.75, 0], teapot: [0.85, -2.7, 0], sunflower: [-3.5, -3.7, 0], train: [-1.5, -0.95, 0], lighthouse: [6.9, -0.7, 0], magpie: [5.6, -2.9, 1.33], star: [-4.7, 0.1, 0], cup: [6.9, 2.7, 0] };
@@ -91,14 +92,20 @@ export default class World {
   /* ---------- interview ---------- */
   interview(look) {
     this.view = 'interview';
+    if (REAL[look.id] && !person(look.id)) { loadPerson(look.id).catch((e) => console.warn('Using the drawn character', e.message)).then(() => { if (this.view === 'interview') this.sit(look); }); return; }
+    this.sit(look);
+  }
+  /** Fetches the realistic people in a chapter early, so nobody waits at the interview. */
+  prepare(ids) { for (const id of ids) if (REAL[id]) loadPerson(id).catch(() => {}); }
+  sit(look) {
     this.swap(() => {
       const s = new THREE.Scene(); s.background = new THREE.Color('#0a1d23'); s.environment = this.env; s.environmentIntensity = 0.22;
       const wall = mat('#28525a', { roughness: 0.95, bumpMap: tex.grain([6, 6]), bumpScale: 0.6 }); add(s, new THREE.PlaneGeometry(24, 14), wall, [0, 0, -4]); add(s, box(24, 0.2, 0.1), mat('#17343b'), [0, -1.2, -3.95]);
       const m = add(s, box(5.4, 2.2, 0.06), phys('#0a1418', { roughness: 0.04, clearcoat: 1, envMapIntensity: 1.4 }), [2.6, 1.1, -3.93]); m.castShadow = false; for (const y of [-0.05, 2.25]) add(s, box(5.6, 0.12, 0.14), black(), [2.6, y, -3.9]);
       add(s, slab(9, 0.24, 3.4, 0.12), mat('#fff', { map: tex.wood('#4a2f24', '#22130e', [1.4, 0.9]), roughness: 0.35 }), [0, -2.75, 1.7]);
       const rec = group(s, [-1.55, -2.62, 1.6], 0.45, 0.8); add(rec, slab(1.5, 0.34, 1, 0.08), mat('#2c3d44', { roughness: 0.4, metalness: 0.5 }), [0, 0.17, 0]); this.reels = [-0.36, 0.36].map((x) => { const w = group(rec, [x, 0.38, -0.08]); add(w, cyl(0.28, 0.28, 0.05), mat('#dfe7ea')); for (let i = 0; i < 3; i++) add(w, box(0.1, 0.06, 0.2), black(), [Math.cos(i * 2.09) * 0.15, 0.01, Math.sin(i * 2.09) * 0.15], [0, -i * 2.09, 0]); return w; }); const led = add(rec, ball(0.04), new THREE.MeshBasicMaterial({ color: '#ff2450' }), [0.6, 0.36, 0.38]); led.castShadow = false;
-      this.person = makeBust(look); s.add(this.person);
-      const key = new THREE.SpotLight('#ffe3b8', 120, 16, 0.62, 0.65, 1.7); key.position.set(0.7, 5, 3); key.target.position.set(0, -0.4, 0); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 4; s.add(key, key.target); const rim = new THREE.DirectionalLight('#7fd0ff', 2.6); rim.position.set(-4, 2, -3); const soft = new THREE.PointLight('#cfe6f0', 10, 9); soft.position.set(-2, 0.4, 4); s.add(rim, soft);
+      const real = !!person(look.id); if (real) { s.userData = { film: true, exposure: 1.28 }; s.background.set('#0c0f10'); wall.color.set('#2b3231'); s.environmentIntensity = 0.2; } this.person = person(look.id) ? buildPerson(look.id, look) : makeBust(look); s.add(this.person);
+      const key = new THREE.SpotLight('#ffe3b8', 120, 16, 0.62, 0.65, 1.7); key.position.set(real ? 2.6 : 0.7, real ? 4.2 : 5, real ? 4.6 : 3); key.target.position.set(0, -0.4, 0); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 4; s.add(key, key.target); const rim = real ? new THREE.DirectionalLight('#a9bcc8', 1.7) : new THREE.DirectionalLight('#7fd0ff', 2.6); rim.position.set(-4, 2, -3); const soft = new THREE.PointLight('#cfe6f0', real ? 8 : 10, 9); soft.position.set(-2, 0.4, 4); s.add(rim, soft);
       this.use(s); this.eye.set(0, 0.1, 8.4); this.at.set(0, this.w < this.h ? -0.28 : -0.5, 0); this.span = this.w < this.h ? 25 : 34; this.mood = { talk: 0, stress: 0 }; this.goal = { talk: 0, stress: 0 }; this.fit();
     });
   }

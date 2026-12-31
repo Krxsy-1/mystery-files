@@ -64,6 +64,7 @@ export default function Story({ st, setSt, solvedBefore, paused, onPause, onDone
     stage()?.room(c.room, c.evidence.filter((e) => !live.current.found.includes(e.id)), { onFind: find, onSay: (t) => { play('tap'); setLine(t || 'Nothing there. Keep looking.'); } });
     return () => stage()?.inspect(null);
   }, [st.phase, c, find]);
+  useEffect(() => { stage()?.prepare([...c.interviews.map((i) => i.who), c.culprit]); }, [c]);
   useEffect(() => { if (st.phase === 'talk') stage()?.interview(who(talk || c.interviews[0].who)); }, [st.phase, talk, c]);
   useEffect(() => { if (st.phase === 'confess') stage()?.interview(who(c.culprit)); }, [st.phase, c]);
 

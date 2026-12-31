@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { dispose, add, ball, caps, cyl, group, lathe, lerp, mat, phys, ring, smooth, tex, tube } from './kit.js';
 import { lookKey } from '../look.js';
+import { buildPerson, person } from './person.js';
 
 const SKIN = ['#f1c7ac', '#dba27c', '#b97a50', '#935b38', '#6f422a', '#4d2d1e'];
 const HAIR = { black: '#17131a', ginger: '#b5480f', blonde: '#dcb550', grey: '#a9afb6' };
@@ -206,7 +207,7 @@ export function mugshot(look, env) {
     const cam = new THREE.PerspectiveCamera(24, 300 / 336, 0.1, 50); cam.position.set(0, -0.1, 11.2); cam.lookAt(0, -0.42, 0);
     studio = { r, sc, cam };
   }
-  const b = makeBust(look); b.rotation.y = -0.16; studio.sc.add(b); studio.r.render(studio.sc, studio.cam);
+  const b = person(look.id) ? buildPerson(look.id, look) : makeBust(look); b.rotation.y = -0.16; studio.sc.add(b); studio.r.render(studio.sc, studio.cam);
   const url = studio.r.domElement.toDataURL('image/jpeg', 0.88); studio.sc.remove(b); dispose(b);
   shots.set(k, url); if (shots.size > 120) shots.delete(shots.keys().next().value);
   return url;
