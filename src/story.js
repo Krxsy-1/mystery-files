@@ -1,5 +1,6 @@
 // Story mode: six chapters. "trait" clues narrow the line-up. "proof" items are shown to a witness who is lying.
 const T = (k, v, not) => ({ k, v, not });
+import { EVIDENCE, SUSPECTS } from './chickwizz.js';
 export const CHAPTERS = [
   {
     id: 1, title: 'Who thief my wazza?', room: 'parlour', place: 'House party, 1:15 am',
@@ -19,21 +20,11 @@ export const CHAPTERS = [
     headline: 'Mango ice suspect arrested', paper: ['Rosa Vidal, a chauffeur, was caught at dawn with a wazza that is not her own. Hugo and the wazza have been reunited.', 'An anonymous page called The Magpie posted the full story ten minutes before the arrest. There was a feather on the chair.'],
   },
   {
-    id: 2, title: 'Who chop my remaining chickwizz?', room: 'kitchen', place: 'Regal Hotel kitchen, 6:20 am',
-    letter: ['Ngozi kept half a chickwizz in the hotel fridge, with her name on the nylon. By morning, only the nylon remained.', 'Six people had the run of that kitchen last night. She has not spoken since. She is just looking at the fridge.'],
-    suspects: ['percy', 'colette', 'greta', 'ada', 'tunde', 'viktor'], culprit: 'percy',
-    evidence: [
-      { id: 'button', name: 'A red coat button', text: 'In the bin, inside the empty chickwizz box. The thread is still on it.', clue: 'The thief wears a red coat', test: T('coat', 'red') },
-      { id: 'cloth', name: 'A greasy lens cloth', text: 'Pepper sauce on one side. It cleans clear glass, not sunglasses.', clue: 'The thief wears clear glasses', test: T('eyes', 'glasses') },
-      { id: 'setlist', name: 'Greta’s set list', text: 'Signed off at 11 pm. The show ended two hours before the chickwizz did.', proof: true },
-      { id: 'key', name: 'The kitchen key', text: 'Left in the cold room door. This is the hotel’s own key.', proof: true },
-    ],
-    interviews: [
-      { who: 'greta', hello: 'Darling, I have eleven minutes and a sore throat.', qa: [['Do you eat chickwizz?', 'I am an artist. I eat grilled fish and regret.'], ['Where were you at 1 am?', 'On stage. The show did not finish till two. Ask my knees.'], ['Did you hear anything?', 'Only applause.']], lie: 1, proof: 'setlist', crack: 'Fine. I came down for ice. Somebody was bending inside that fridge like a mechanic. When he stood up, I saw a bow tie, with sauce on it.', clue: 'The thief wears a bow tie', test: T('neck', 'bow') },
-      { who: 'colette', hello: 'Twice in one month, detective. I will start charging you rent.', qa: [['Who can open the kitchen?', 'Only me. That key has never left my pocket.'], ['Is the fridge for guests?', 'The fridge is for people with sense. So, no.'], ['How is Ngozi?', 'She held the nylon for one hour. We had to collect it from her.']], lie: 0, proof: 'key', crack: 'I gave somebody the key to get warm water. An elderly person, grey hair and everything. I was raised to respect elders. You see my life?', clue: 'The thief has grey hair', test: T('hair', 'grey') },
-    ],
-    confession: 'I only wan taste am. Then I taste am finish. At my age, you no go leave half chickwizz for fridge and call it theft.',
-    headline: 'Elder statesman of theft', paper: ['Percy Flint, 67, was arrested on Thursday with pepper sauce on his bow tie. He asked if there was any drink.', 'The Magpie page posted a photo of the empty nylon at 1:15 am. Nobody had found it yet.'],
+    id: 2, title: 'Who chop my remaining chickwizz?', room: 'kitchen', place: 'Regal Hotel kitchen, 6:20 am', deep: true,
+    letter: ['Ngozi kept half a chickwizz in the hotel fridge, with her name on the nylon. By morning, only the nylon remained.', 'Six people had the run of that hotel last night, and at least two of them are lying to you already. I don’t want a guess. Bring me who, why and when, and be ready to prove it to their face.'],
+    suspects: SUSPECTS, culprit: 'percy', evidence: EVIDENCE, interviews: [],
+    headline: 'Elder statesman of theft', paper: ['Percy Flint, 67, admitted on Thursday that one bite became all of them. He asked if there was any drink.', 'Ngozi has bought a small padlock. She has not spoken to him, but she has been seen chewing in front of him.'],
+    weak: { headline: 'Elder denies everything', paper: ['Percy Flint, 67, went home on Thursday after the case against him fell apart. He was smiling, and he had something in his teeth.', 'Ngozi has bought a very large padlock.'] },
   },
   {
     id: 3, title: 'Ah, my babe dey cheat on me?', room: 'laundry', place: 'Tunde’s flat, 1:35 am',

@@ -138,6 +138,18 @@ Each phase is one or more commits on `cinematic`, with its own tests and a priva
 - The daily and endless cases have 24 new stories and mostly Nigerian names.
 - Not done: walk points. Turning, zoom and hints cover every clue for now.
 
+### Phases 5 and 6, first chapter
+
+Kristen played the preview on 31 December 2026 and found the search unclear and the mysteries too easy. She approved a new version of chapter 2 as the test for the rest.
+
+- **Search:** the detective steps up to six places. The box, wrapping, pot, drawer, fridge and cold room open. A torch follows the finger, uncovered clues catch the light, and hints go from a nudge to the exact spot.
+- **Clues are not explained.** The player gets what is seen, never what it means.
+- **Questions:** seven people. Two lie for reasons that have nothing to do with the theft, and one of those lies needs two clues. Showing people useless things makes them stop talking for a while.
+- **Case:** times sort themselves into one clock. Crossing people out gives no feedback.
+- **Accusation:** who, why and when, then an argument in four steps. A near miss is free. With one badge left he never confesses.
+- `src/chickwizz.js` holds the script and the truth about each suspect. `npm test` proves that only one person fits, that no single clue leaves fewer than three people, and that everything needed can be found.
+- Next: the other five chapters, if this one works on real players.
+
 ## 7. Protection
 
 - Nothing is pushed to `main` until the final approval.

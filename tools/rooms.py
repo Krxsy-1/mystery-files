@@ -1,4 +1,7 @@
 # The six crime scenes. Loaded by scenes.py, which holds every helper used here.
+# Places the detective can step up to: where the eye goes, and what it looks at. src/three/rooms.js uses the same numbers.
+STATIONS = {'kitchen': {'fridge': (-2.85, 3.3, -.55), 'bin': (1.75, 3.35, 1.0), 'stove': (1.2, 3.55, -2.1), 'cold': (3.35, 2.6, -1.9), 'pass': (-.35, 3.1, .75), 'wash': (3.2, 2.85, -1.0)}}
+LOOK = {'fridge': (-3.5, 3.4, -4.1), 'bin': (1.82, 1.5, -.45), 'stove': (1.22, 1.75, -3.85), 'cold': (3.7, 1.7, -5.6), 'pass': (-.2, 1.35, -.95), 'wash': (4.6, 1.5, -1.05)}
 def parlour():
     shell('porcelain', 'greenwall', ceil='plaster', skirt='walnut', gap=(3.0, 5.1, 3.6))
     with at(-1.9, -3.75, say='Three people slept here. None of them remembers.'):
@@ -45,7 +48,7 @@ def feather(l=.62):
         for s in (-1, 1): tube([(x, .055, 0), (x + .035, .062, s * w * .55), (x + .085, .045, s * w)], .0065, m, 3)
 
 def kitchen():
-    shell('porcelain', 'tile', ceil='ceiling')
+    shell('porcelain', 'tile', ceil='ceiling', gap=(2.8, 4.7, 3.72))
     def counter(x, z, w, ry=0, say=None, shelf=True, d=1.25):
         with at(x, z, ry, say=say):
             box(w, .07, d, 0, 1.5, 0, 'steel', .02); box(w, .16, .03, 0, 1.40, d / 2 - .02, 'steel', .01)
@@ -69,8 +72,9 @@ def kitchen():
         box(1.4, .05, .06, 0, h - .06, .2, 'cold', 0)
         pot(-.35, 0, 2.37, .3, .3); pot(.42, -.1, 3.07, .28, .26); [bottle(-.6 + i * .24, .15, 'glassy', 3.06, s=.95) for i in range(3)]; [box(.5, .28, .6, -.45 + i * .62, 1.1 + .0, 0, ('white', 'teal')[i], .05) for i in range(2)]
         for i in range(12): bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=.095, location=P(-.55 + (i % 6) * .21, 1.76, .1 - (i // 6) * .25)); finish(C.active_object, ('red', 'yellow')[i % 3 == 1])
-        heap(.42, .1, .3, .3, 2.36, .22, 'net', 7, .5)
-        with at(w / 2, d / 2 + .05, -.42, .12): box(w, h - .1, .12, w / 2, h / 2, 0, 'steel', .03); box(w - .16, h - .3, .05, w / 2, h / 2, .08, 'white', .02); [box(w - .3, .24, .2, w / 2, y, .16, 'white', .03) for y in (1.0, 1.9, 2.8)]; [bottle(.35 + i * .27, .17, ('amber', 'glassy')[i % 2], 1.03, s=.85) for i in range(5)]; tube([(w - .12, 1.6, -.06), (w - .12, 1.6, -.17), (w - .12, 2.5, -.17), (w - .12, 2.5, -.06)], .03, 'chrome')
+        heap(.62, .16, .46, .28, 2.36, .16, 'net', 7, .4)
+        box(w, .42, .1, 0, h + .31, d / 2 - .05, 'steel', .02); box(w, .42, d, 0, h + .31, -.06, 'steel', .02); box(.74, .26, .02, 0, h + .31, d / 2 + .005, 'black', .01)
+        with mover('fridge', w / 2, .12, d / 2 + .05), at(w / 2, d / 2 + .05, -.42, .12): box(w, h - .1, .12, w / 2, h / 2, 0, 'steel', .03); box(w - .16, h - .3, .05, w / 2, h / 2, .08, 'white', .02); [box(w - .3, .24, .2, w / 2, y, .16, 'white', .03) for y in (1.0, 1.9, 2.8)]; [bottle(.35 + i * .27, .17, ('amber', 'glassy')[i % 2], 1.03, s=.85) for i in range(5)]; tube([(w - .12, 1.6, -.06), (w - .12, 1.6, -.17), (w - .12, 2.5, -.17), (w - .12, 2.5, -.06)], .03, 'chrome')
     light('AREA', (-3.55, 3.55, -3.95), 34, (.78, .9, 1), to=(-3.5, 0, -3.4), size=1.3, shape='RECTANGLE', size_y=.5); light('AREA', (-3.45, 2.2, -3.75), 26, (.78, .9, 1), to=(-1.5, 1, 1.5), size=1.4, shape='RECTANGLE', size_y=2.6)
     # stove under the hood
     with at(.35, -4.2, say='The stove. Cold since eleven. The stew is watching everybody.'):
@@ -78,34 +82,53 @@ def kitchen():
         for i in range(6): cyl(.07, .07, -1.1 + i * .44, 1.36, .7, 'black', rot=(math.pi / 2, 0, 0), n=24); box(.012, .1, .02, -1.1 + i * .44, 1.36, .75, 'white', 0)
         for x in (-.9, 0, .9):
             for z in (-.3, .32): ring(.14, .03, x, 1.5, z, 'iron', 'y'); [box(.62, .03, .035, x, 1.55, z, 'iron', .008, ry=a) for a in (0, math.pi / 2)]
-        pot(-.9, -.28, 1.57, .42, .62); pot(.9, .3, 1.57, .33, .3, False); lathe([(0, .02), (.36, .02), (.44, .1), (.43, .1), (.35, .0), (0, 0)], 0, 1.57, .3, 'iron'); tube([(.25, 1.66, .55), (.5, 1.74, .9), (.62, 1.76, 1.05)], .025, 'black')
+        pot(-.9, -.28, 1.57, .42, .62); pot(.9, .3, 1.57, .36, .36, False)
+        with mover('potlid', .9, 1.96, .3), at(.9, .3, 0, 1.57): lathe([(.38, .37), (.3, .42), (0, .46)], 0, 0, 0, 'steel', 56); lathe([(0, 0), (.03, 0), (.03, .04), (.06, .06), (.05, .09), (0, .09)], 0, .45, 0, 'black', 20)
+        lathe([(0, .02), (.36, .02), (.44, .1), (.43, .1), (.35, .0), (0, 0)], 0, 1.57, .3, 'iron'); tube([(.25, 1.66, .55), (.5, 1.74, .9), (.62, 1.76, 1.05)], .025, 'black')
     with at(.35, -4.25, 0, 3.75): box(3.0, .28, 1.6, 0, -.2, 0, 'steel', .02); box(2.2, .9, 1.1, 0, .4, -.15, 'steel', .03); [box(.62, .05, .9, -1 + i * .67, -.34, .05, 'chrome', .01, rx=.1) for i in range(4)]
     light('AREA', (.35, 3.3, -4.1), 34, (1, .8, .55), to=(.35, 0, -4), size=1.8, shape='RECTANGLE', size_y=.4)
     # knives, ladles and a high shelf
     with at(.35, -4.93, 0, 2.75):
         cyl(.018, 2.8, 0, 0, .1, 'chrome', rot=(0, math.pi / 2, 0), n=12)
         for i in range(8): x = -1.2 + i * .34; tube([(x, .04, .1), (x, -.02, .13), (x, -.55, .13)], .012, 'chrome', 4); (lathe([(0, -.08), (.07, -.05), (.09, .02), (.085, .02), (.06, -.04), (0, -.06)], x, -.6, .15, 'chrome', 24) if i % 2 else box(.13, .2, .012, x, -.62, .13, 'chrome', .005))
-    # the cold room, with the key still in it
+    # the cold room: a real room behind a heavy door
     with at(3.75, -4.88, say='The cold room door. Heavy, quiet, and it was not forced.'):
-        box(2.3, 4.0, .12, 0, 2.0, 0, 'steel', .02); box(1.9, 3.55, .16, 0, 1.85, .09, 'white', .05); box(.2, .9, .12, -.72, 1.9, .24, 'chrome', .03); tube([(-.72, 2.1, .3), (-.72, 2.1, .44), (-.25, 2.08, .46)], .045, 'chrome'); [box(.3, .22, .08, .9, y, .19, 'chrome', .02) for y in (.6, 3.1)]; box(.55, .32, .02, .1, 3.05, .18, 'red', .01)
+        [box(.2, 4.0, .2, s * 1.05, 2.0, 0, 'steel', .02) for s in (-1, 1)]; box(2.3, .3, .2, 0, 3.87, 0, 'steel', .02)
+        with mover('cold', .95, 1.8, .1):
+            box(1.9, 3.68, .16, 0, 1.86, .09, 'white', .05); box(1.7, 3.4, .06, 0, 1.86, -.02, 'steel', .02); box(.2, .9, .12, -.72, 1.9, .24, 'chrome', .03); tube([(-.72, 2.1, .3), (-.72, 2.1, .44), (-.25, 2.08, .46)], .045, 'chrome'); [box(.3, .22, .08, .85, y, .19, 'chrome', .02) for y in (.6, 3.1)]
+    box(3.0, .1, 2.6, 3.75, -.05, -6.3, 'porcelain', 0); box(3.0, .1, 2.6, 3.75, 3.95, -6.3, 'white', 0); box(3.0, 4.0, .1, 3.75, 2, -7.6, 'steel', 0); [box(.1, 4.0, 2.55, x, 2, -6.33, 'steel', 0) for x in (2.3, 5.2)]
+    with at(4.72, -6.55, say='Frozen chicken. Raw, so nobody touched it.'):
+        [box(.8, .05, 1.8, 0, y, 0, 'steel', .015) for y in (.5, 1.5, 2.5)]; [cyl(.03, 3.0, sx * .37, 1.5, sz * .86, 'chrome', n=14) for sx in (-1, 1) for sz in (-1, 1)]; [carton(0, y + .03, z, .62, .6, .7, .06 * z) for y in (.5, 1.5) for z in (-.45, .4)]; heap(.6, .35, .7, 0, 2.53, .3, 'net', 4, .4)
+    with at(3.35, -6.55, .25, say='A chair, a blanket and a hot water bottle. In a cold room. Somebody planned to stay.'):
+        cushion(.95, .09, .85, 0, .95, 0, 'pine', puff=.02); [cyl(.045, .95, sx * .4, .47, sz * .34, 'pine', n=16) for sx in (-1, 1) for sz in (-1, 1)]; [cyl(.04, 1.1, sx * .4, 1.5, -.37, 'pine', n=16) for sx in (-1, 1)]; [box(.8, .16, .05, 0, y, -.37, 'pine', .02) for y in (1.5, 1.9)]
+        drape(.9, .8, 1.04, 'rose', 0, 0, over=.5, seed=5, wrinkle=.08); heap(.8, .3, .6, .05, 1.03, -.05, 'plum', 6, .4)
+    with at(2.95, -5.75, .1): carton(0, 0, 0, .95, 1.0, .75)
+    tube_light(3.75, 3.85, -6.2, 0, 26, l=1.3); light('AREA', (3.6, 3.6, -5.9), 16, (.8, .92, 1), to=(3.6, 0, -6.2), size=1.2)
     # working table in the middle, where the evidence lies
     counter(-1.05, -1.45, 3.3, .06, 'The pass. Someone wiped half of it.')
+    with at(-1.05, -1.45, .06):
+        with mover('drawer', .85, 1.2, .1): box(1.0, .3, .05, .85, 1.24, .66, 'steel', .012); box(.96, .03, .95, .85, 1.12, .17, 'steel', 0); [box(.03, .22, .95, .85 + s * .47, 1.22, .17, 'steel', 0) for s in (-1, 1)]; box(.96, .22, .03, .85, 1.22, -.3, 'steel', 0); tube([(.6, 1.25, .69), (.6, 1.25, .77), (1.1, 1.25, .77), (1.1, 1.25, .69)], .02, 'chrome'); box(.5, .02, .1, .6, 1.16, .2, 'chrome', .008, ry=.5); box(.42, .02, .08, 1.12, 1.16, -.05, 'chrome', .008, ry=1.2)
     with at(-1.05, -1.45, .06, 1.535):
         box(.95, .06, .62, -1.0, .03, -.15, 'pine', .02); box(.62, .012, .13, -.95, .07, -.05, 'chrome', .004, ry=.3); box(.3, .06, .07, -1.38, .08, .09, 'black', .02, ry=.3); [lathe([(0, 0), (.2, 0), (.3, .03), (.295, .035), (.19, .012), (0, .012)], 1.2, i * .028, -.25, 'white', 48) for i in range(9)]
         for i in range(5): bpy.ops.mesh.primitive_uv_sphere_add(segments=22, ring_count=14, radius=.1, location=P(-1.15 + i * .13, .15, -.3 + .04 * (i % 2))); finish(C.active_object, 'red')
         lathe([(0, 0), (.13, 0), (.14, .3), (.05, .42), (.05, .47), (0, .47)], .72, 0, -.38, 'red', 32); lathe([(0, .47), (.06, .47), (.03, .58), (0, .6)], .72, 0, -.38, 'yellow', 24)
     pot(-2.0, -1.5, .445, .36, .4); pot(-1.0, -1.4, .445, .42, .5); carton(-.1, .445, -1.4, .9, .55, .7, .1)
-    counter(4.75, -1.3, 3.6, -math.pi / 2, 'The wash up. Every plate is clean except the truth.')
-    with at(4.75, -1.3, -math.pi / 2, 1.5):
+    counter(4.75, -.9, 3.6, -math.pi / 2, 'The wash up. Every plate is clean except the truth.')
+    with at(4.75, -.9, -math.pi / 2, 1.5):
         box(1.1, .02, .8, -.7, .04, .05, 'black', .01); ring(.02, .02, -.7, .05, .05, 'chrome', 'y'); [box(1.2, .05, .05, -.7, .045, .05 + s * .42, 'chrome', .01) for s in (-1, 1)]; tube([(-.7, .03, -.5), (-.7, .9, -.5), (-.7, 1.05, -.3), (-.7, .85, -.05)], .035, 'chrome')
         for i in range(9): lathe([(0, 0), (.24, .02), (.31, .06), (.305, .065), (.235, .03), (0, .012)], .45 + i * .1, .36, .05, 'white', 44); groups['room'][-1].rotation_euler = (0, 1.35, 0)
         [cyl(.012, 1.1, .85, .1, z, 'chrome', rot=(0, math.pi / 2, 0), n=8) for z in (-.2, .3)]
     # the bin
-    with at(1.75, -.35, say='The bin. He did not even fold the box.'):
-        lathe([(0, .03), (.46, .03), (.5, 0), (.6, 1.35), (.64, 1.37), (.6, 1.4), (.57, 1.36), (.45, .06), (0, .06)], 0, 0, 0, 'grey', 56); heap(.86, .25, .86, 0, 1.18, 0, 'black', 3, .3); ring(.61, .035, 0, 1.38, 0, 'black', 'y')
-        box(.62, .3, .5, .08, 1.46, -.12, 'card', .012, ry=.5, rz=.18); box(.62, .02, .5, -.2, 1.72, -.3, 'card', .005, ry=.5, rz=-.9)
-    fold(4.3, 5.2, 1.3, 2.7, -4.7, 'linen', 3, .05); tube([(4.2, 2.75, -4.72), (5.3, 2.75, -4.72)], .02, 'chrome'); window(5.49, 3.35, -1.2, 2.6, 1.3, -math.pi / 2, louvre=True, energy=26)
-    with at(-5.15, -1.2, math.pi / 2, say='Plates. Enough for a wedding, or for one man with no shame.'):
+    with at(1.75, -.35, say='The bin. Nobody even folded the box.'):
+        lathe([(0, .03), (.46, .03), (.5, 0), (.6, 1.35), (.64, 1.37), (.6, 1.4), (.57, 1.36), (.45, .06), (0, .06)], 0, 0, 0, 'grey', 56); heap(.9, .22, .9, 0, 1.0, 0, 'black', 3, .3); ring(.61, .035, 0, 1.38, 0, 'black', 'y')
+        with at(.06, -.06, .35, 1.36):
+            W_, D_ = .92, .7; box(W_, .03, D_, 0, .015, 0, 'card', 0); [box(W_, .32, .025, 0, .16, s * D_ / 2, 'card', .004) for s in (-1, 1)]; [box(.025, .32, D_, s * W_ / 2, .16, 0, 'card', .004) for s in (-1, 1)]; box(W_ - .06, .006, D_ - .06, 0, .034, 0, 'papers', 0)
+            for i in range(4):
+                with at(-.24 + .16 * i, -.17 + .1 * (i % 2), i * 1.3, .055): lathe([(0, 0), (.035, .01), (.018, .05), (.016, .17), (.03, .2), (.028, .23), (0, .235)], 0, 0, 0, 'cream', 16); groups['room'][-1].rotation_euler = (1.5, 0, i)
+            with mover('wrap', -.05, .06, .05): drape(.55, .42, .13, 'papers', -.04, .04, over=.07, seed=3, wrinkle=.09, n=36); drape(.3, .3, .15, 'red', .1, -.02, over=.03, seed=9, wrinkle=.03, n=20)
+            with mover('boxlid', 0, .33, -D_ / 2), at(0, -D_ / 2, 0, .335, tilt=('X', 0)): box(W_ + .04, .025, D_ + .04, 0, 0, D_ / 2, 'card', .004); box(W_ + .04, .14, .02, 0, -.06, D_ + .02, 'card', .004)
+    window(5.49, 3.35, -1.2, 2.6, 1.3, -math.pi / 2, louvre=True, energy=26)
+    with at(-5.15, -1.2, math.pi / 2, say='Plates. Enough for a wedding, or for one person with no shame.'):
         for y in (.3, 1.3, 2.3, 3.3): box(2.8, .05, .65, 0, y, 0, 'steel', .015)
         [cyl(.03, 3.6, sx * 1.36, 1.8, sz * .28, 'chrome', n=14) for sx in (-1, 1) for sz in (-1, 1)]
         for y in (1.33, 2.33):

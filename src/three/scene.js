@@ -23,14 +23,22 @@ export function restScenes(except) {
   for (const [id, d] of ready) { if (id === except) continue; d.light.dispose(); d.scene.traverse((o) => o.geometry?.dispose()); for (const [k, t] of Object.entries(d.maps)) if (!OFFICE.has(k.slice(0, -1))) t.dispose(); }
 }
 
+/** A torch in the detective's hand. It shines where the finger or mouse is, worked out on screen, so it costs almost nothing. */
+export const torch = { uTorch: { value: new THREE.Vector4(0, 0, 1, 0) }, uDim: { value: 1 } };
+const TORCH = `
+  vec2 beamAt = ( gl_FragCoord.xy - uTorch.xy ) / uTorch.z; float beamR = length( beamAt ); float beam = smoothstep( 1.0, 0.25, beamR ) * 0.75 + smoothstep( 0.42, 0.0, beamR ) * 0.9; vec3 toEye = normalize( vViewPosition );
+  float facing = max( dot( normal, toEye ), 0.0 ), far = dot( vViewPosition, vViewPosition ); vec3 lit = vec3( 1.0, 0.95, 0.84 ) * uTorch.w * beam / ( 1.0 + far * 0.035 );
+  reflectedLight.directDiffuse = diffuseColor.rgb * lit * ( 0.25 + 0.75 * facing ) * 1.15; reflectedLight.directSpecular = lit * pow( facing, mix( 60.0, 6.0, roughnessFactor ) ) * mix( 0.12, 0.9, metalnessFactor );
+`;
 /** The room's light is already in the light map, so live lamps only touch the evidence, and the surroundings only add shine. */
-function baked(m, map, range) {
+function baked(m, map, range, floor = 0) {
   Object.assign(m, { lightMap: map, lightMapIntensity: range * Math.PI });
   m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, torch); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uTorch; uniform float uDim;');
     const chunk = THREE.ShaderChunk.lights_fragment_maps.replace('irradiance += getIBLIrradiance( geometryNormal );', '').replace(/(#if defined\( USE_ENVMAP \) && defined\( RE_IndirectSpecular \))/, 'float shade = clamp( dot( lightMapIrradiance, vec3( 0.33 ) ) * 1.4, 0.05, 1.0 );\n$1');
-    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\nreflectedLight.directDiffuse = vec3( 0. ); reflectedLight.directSpecular = vec3( 0. );').replace('#include <lights_fragment_maps>', chunk + '\nradiance *= shade;');
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n' + TORCH).replace('#include <lights_fragment_maps>', chunk + `\n${floor ? `irradiance = max( irradiance, vec3( ${floor.toFixed(2)} ) );` : ''} irradiance *= uDim; radiance *= shade * uDim;`);
   };
-  m.customProgramCacheKey = () => 'scene';
+  m.customProgramCacheKey = () => 'scene' + floor;
   return m;
 }
 /** Early morning over the compound wall. */
@@ -44,17 +52,18 @@ const dawn = () => canvasTex(1024, 512, (g, w, h) => {
 export function buildScene(root, id, renderer, scene) {
   const { scene: model3d, light, env, sky, maps, I } = ready.get(id), p = new THREE.PMREMGenerator(renderer), envTarget = p.fromEquirectangular(env); p.dispose();
   scene.environment = envTarget.texture; scene.background = new THREE.Color('#05070a'); scene.userData.film = true; scene.userData.exposure = I.exposure;
-  const made = {};
+  const made = {}, movers = {}; torch.uTorch.value.w = 0; torch.uDim.value = 1;
   // coloured bulbs are held back, or they would burn out to white
-  const surface = (n) => (made[n] ??= I.glow[n]
+  const surface = (n, part) => (made[n + (part ? '*' : '')] ??= I.glow[n]
     ? new THREE.MeshBasicMaterial({ color: new THREE.Color(...I.glow[n].slice(0, 3)).multiplyScalar(Math.min(...I.glow[n].slice(0, 3)) < 0.35 ? 1.1 : I.glow[n][3]) })
-    : baked(new THREE.MeshStandardMaterial({ color: new THREE.Color(...I.materials[n].tint), map: maps[I.materials[n].set + 'c'], normalMap: maps[I.materials[n].set + 'n'], roughnessMap: maps[I.materials[n].set + 'r'], metalness: I.materials[n].metal, envMap: envTarget.texture, envMapIntensity: I.materials[n].metal > 0.5 ? 3 : 1.6, normalScale: new THREE.Vector2(1, 1).multiplyScalar(I.materials[n].set === 'metal' ? 0.3 : 1) }), light, I.range));
+    : baked(new THREE.MeshStandardMaterial({ color: new THREE.Color(...I.materials[n].tint), map: maps[I.materials[n].set + 'c'], normalMap: maps[I.materials[n].set + 'n'], roughnessMap: maps[I.materials[n].set + 'r'], metalness: I.materials[n].metal, envMap: envTarget.texture, envMapIntensity: I.materials[n].metal > 0.5 ? 3 : 1.6, normalScale: new THREE.Vector2(1, 1).multiplyScalar(I.materials[n].set === 'metal' ? 0.3 : 1) }), light, I.range, part ? 0.5 : 0));
   // the model is shared between visits: only its materials belong to this one
-  model3d.traverse((o) => { if (o.isMesh) { const n = o.userData.surface ??= o.material.name; const q = new THREE.Mesh(o.geometry, surface(n)); o.updateWorldMatrix(true, false); q.applyMatrix4(o.matrixWorld); q.userData.keep = true; root.add(q); } });
+  model3d.traverse((o) => { if (o.isMesh) { const n = o.userData.surface ??= o.material.name; let part = o; while (part && !I.movers?.[part.name]) part = part.parent; const q = new THREE.Mesh(o.geometry, surface(n, part)); o.updateWorldMatrix(true, false); q.applyMatrix4(o.matrixWorld); q.userData.keep = true; if (!part) return void root.add(q); const at = I.movers[part.name], g = (movers[part.name] ??= new THREE.Group()); g.position.set(...at); g.userData.home = g.position.clone(); g.userData.part = part.name; root.add(g); q.position.sub(g.position); g.add(q); } });
+  root.userData.movers = movers;
   for (const { p: at, w, h, r } of I.windows) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: sky, color: new THREE.Color(0.2, 0.21, 0.28) })), uv = m.geometry.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, 0.36 + uv.getX(i) * 0.13 * w, 0.3 + uv.getY(i) * 0.22 * h); m.position.set(...at); m.rotation.y = r; root.add(m); }
   if (id === 'compound') { const m = new THREE.Mesh(new THREE.SphereGeometry(40, 48, 24), new THREE.MeshBasicMaterial({ map: dawn(), side: THREE.BackSide, depthWrite: false })); m.rotation.y = 1.2; m.position.y = -3; m.userData.ghost = true; root.add(m); }
   // one soft lamp for the evidence, so small things read clearly
-  const l = new THREE.PointLight('#fff1dc', 9, 14, 1.6); l.position.set(0, 4.2, 1.6); scene.add(l);
+  const l = new THREE.PointLight('#fff1dc', 9, 14, 1.6); l.position.set(0, 4.2, 1.6); scene.add(l); root.userData.lamp = l;
   const size = (b) => b.hi.reduce((a, v, i) => a * (v - b.lo[i] + 0.1), 1), boxes = [...I.say].sort((a, b) => size(a) - size(b));
   root.userData.say = (q) => boxes.find((b) => ['x', 'y', 'z'].every((k, i) => q[k] > b.lo[i] - 0.06 && q[k] < b.hi[i] + 0.06))?.t;
   scene.userData.free = () => envTarget.dispose();

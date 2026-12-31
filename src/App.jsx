@@ -298,8 +298,8 @@ export default function App() {
       {screen === 'story' && lost && (
         <Dialog label="Off the case">
           <h2 className="text-4xl">Off the case</h2>
-          <p className="mt-2 text-lg leading-snug">That was your last badge. The Chief has another one in her drawer, but you will have to question everybody again. Your evidence is safe.</p>
-          <button type="button" data-retry="" onClick={() => { play('paper'); setLost(false); update({ chapter: { ...freshChapter(ch.id), phase: 'talk', found: ch.found } }); }} className="btn btn-ink mt-5 w-full">Take the badge</button>
+          <p className="mt-2 text-lg leading-snug">That was your last badge. The Chief has another one in her drawer, {CHAPTERS[ch.id - 1].deep ? 'and your notes are safe. Look at the times again before you accuse anybody.' : 'but you will have to question everybody again. Your evidence is safe.'}</p>
+          <button type="button" data-retry="" onClick={() => { play('paper'); setLost(false); update({ chapter: { ...freshChapter(ch.id), ...(CHAPTERS[ch.id - 1].deep ? { ...ch, badges: 3, phase: 'case' } : { phase: 'talk', found: ch.found }) } }); }} className="btn btn-ink mt-5 w-full">Take the badge</button>
           <button type="button" onClick={() => { play('paper'); setLost(false); update({ chapter: null }); setScreen('files'); }} className="btn btn-paper mt-3 w-full">Back to the files</button>
         </Dialog>
       )}

@@ -6,7 +6,7 @@ ROOM, WHAT = sys.argv[3], (sys.argv + ['preview'])[4]; sys.argv = [sys.argv[0], 
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'office.py')).read().split('# ---------- room shell')[0])
 import json, contextlib, numpy as np
 from mathutils import noise as mnoise
-random.seed(sum(map(ord, ROOM))); groups = {'room': [], 'glow': [], 'hide': []}; G = 'room'; SAY, WINDOWS, LAMPS = [], [], []
+random.seed(sum(map(ord, ROOM))); MOVERS = ('fridge', 'boxlid', 'wrap', 'potlid', 'cold', 'drawer'); groups = {'room': [], 'glow': [], 'hide': [], 'pivot': [], **{m: [] for m in MOVERS}}; G = 'room'; SAY, WINDOWS, LAMPS = [], [], []
 MATS = {
     'walnut': ('walnut', (1, 1, 1), 2.6), 'pine': ('walnut', (2.6, 2.3, 2.0), 2.2), 'boards': ('floor', (1, 1, 1), 3.4), 'leather': ('leather', (1.5, 1.25, 1.1), 1.3), 'wool': ('rug', (1.3, 1.3, 1.3), 2.6), 'papers': ('paper', (1, 1, 1), 1.5),
     'steel': ('brushed', (.56, .57, .58), 2.4, 1), 'chrome': ('metal', (.62, .63, .65), 1.5, 1), 'iron': ('metal', (.05, .052, .056), 1.5, .5), 'black': ('metal', (.02, .021, .023), 1.6, 0), 'brass': ('metal', (.62, .42, .18), 1.5, 1), 'white': ('metal', (.74, .75, .75), 1.8, 0), 'cream': ('metal', (.62, .57, .45), 1.8, 0),
@@ -36,7 +36,11 @@ def at(x=0, z=0, ry=0, y=0, say=None, tilt=None):
     M = Matrix.Translation(P(x, y, z)) @ Matrix.Rotation(ry, 4, 'Z') @ (Matrix.Rotation(tilt[1], 4, tilt[0]) if tilt else Matrix()); new = [o for k in n for o in groups[k][n[k]:]]; C.view_layer.update()
     for o in new: o.matrix_world = M @ o.matrix_world
     C.view_layer.update()
-    if say: SAY.append((say, new))
+    if say: SAY.append((say, [o for o in new if o.type == 'MESH']))
+@contextlib.contextmanager
+def mover(name, x=0, y=0, z=0):
+    """Everything made inside belongs to one part that opens in the game, turning or sliding from the point given."""
+    global G; was = G; e = bpy.data.objects.new('pivot_' + name, None); S.collection.objects.link(e); e.location = P(x, y, z); groups['pivot'].append(e); G = name; yield; G = was
 def ribbon(pts, w, m, thick=.02):
     """A bent strip: straps, cables under tape, belts."""
     return tube(pts, w, m)
@@ -178,7 +182,7 @@ def layout(objs, res):
     for o in objs:
         pick(o); o.data.uv_layers.new(name='Light'); o.data.uv_layers.active = o.data.uv_layers['Light']; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.004, area_weight=0, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
         d = o.data; uv = np.zeros(len(d.loops) * 2, np.float32); d.uv_layers['Light'].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); uv -= uv.min(0); d.calc_loop_triangles(); t = np.zeros(len(d.loop_triangles) * 3, np.int32); d.loop_triangles.foreach_get('loops', t); q = uv[t.reshape(-1, 3)]; a, b = q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]; flat = np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]).sum() / 2; s = o.matrix_world.to_scale(); real = sum(f.area for f in d.polygons) * abs(s.x * s.y)
-        near = min((o.matrix_world @ Vector(c) - EYE).length for c in o.bound_box); uv *= math.sqrt(real / max(flat, 1e-9)) * min(1.6, max(.7, 6.5 / max(near, 1)) if real < 30 else 1); items.append([o, uv, *uv.max(0)])
+        near = min((o.matrix_world @ Vector(c) - e).length for c in o.bound_box for e in EYES); uv *= math.sqrt(real / max(flat, 1e-9)) * min(1.6, max(.7, 6.5 / max(near, 1)) if real < 30 else 1); items.append([o, uv, *uv.max(0)])
     items.sort(key=lambda i: -i[3]); pad = 3.0; k = 260.0
     while True:   # the largest scale, in texels per unit, at which every row fits
         x = y = pad; row = 0; at_ = []
@@ -190,10 +194,10 @@ def layout(objs, res):
         k *= .985
     for (o, uv, w_, h_), (x, y) in zip(items, at_): o.data.uv_layers['Light'].data.foreach_set('uv', ((uv * k + [x, y]) / res).astype(np.float32).ravel()); o.data.uv_layers.active = o.data.uv_layers['UVMap']
     print('light map', round(k), 'texels a unit', len(items), 'objects', flush=True)
-EYE = P(0, 2.45, 4.2)
+EYES = [P(*e) for e in [(0, 2.45, 4.2), *STATIONS.get(ROOM, {}).values()]]
 def split(o):
     """The camera turns but never moves, so faces that point away from it can never be seen. They still block light, but are not exported."""
-    M = o.matrix_world; N = M.to_3x3().inverted().transposed(); back = [p.index for p in o.data.polygons if (N @ p.normal).dot(EYE - M @ p.center) <= 0]
+    M = o.matrix_world; N = M.to_3x3().inverted().transposed(); back = [p.index for p in o.data.polygons if all((N @ p.normal).dot(e - M @ p.center) <= 0 for e in EYES)]
     if not back: return True
     h = o.copy(); h.data = o.data.copy(); S.collection.objects.link(h); groups['hide'].append(h); back = set(back)
     for x, drop in ((o, True), (h, False)): bm = bmesh.new(); bm.from_mesh(x.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if (f.index in back) == drop], context='FACES'); bm.to_mesh(x.data); bm.free()
@@ -203,35 +207,46 @@ total = lambda: sum(len(p.vertices) - 2 for o in groups['room'] for p in o.data.
 if total() > 150000:   # thin out only what is dense
     big = [o for o in groups['room'] if len(o.data.polygons) > 900]; n = sum(len(p.vertices) - 2 for o in big for p in o.data.polygons); ratio = max(.12, 1 - (total() - 150000) / n)
     for o in big: pick(o); d = o.modifiers.new('d', 'DECIMATE'); d.ratio = ratio; bpy.ops.object.modifier_apply(modifier='d')
-if MODE == 'bake': layout(groups['room'], 2048)
-room, glow, hide = join('room'), join('glow'), join('hide')
+parts = [m for m in MOVERS if groups[m]]; PIV = {e.name[6:]: [round(v, 3) for v in (e.matrix_world.translation.x, e.matrix_world.translation.z, -e.matrix_world.translation.y)] for e in groups['pivot']}
+if MODE == 'bake': layout(groups['room'] + [o for m in parts for o in groups[m]], 2048)
+room, glow, hide = join('room'), join('glow'), join('hide'); moving = [join(m) for m in parts]
 if glow: glow.visible_diffuse = glow.visible_shadow = False
 tris = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in (room, glow) if o}; print('triangles', tris, flush=True)
 w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (*WORLD, 1)
 S.render.engine = 'CYCLES'; cy = S.cycles; cy.device = 'CPU'; cy.max_bounces = 6; cy.sample_clamp_indirect = 6; S.view_settings.view_transform = 'AgX'
 if MODE == 'preview':
     for q in WINDOWS: bpy.ops.mesh.primitive_plane_add(size=1, location=P(q['p'][0], q['p'][1], q['p'][2])); o = C.active_object; o.scale = (q['w'], q['h'], 1); o.rotation_euler = (math.pi / 2, 0, q['r']); o.data.materials.append(emit_ := bpy.data.materials.new('sky')); emit_.use_nodes = True; e = emit_.node_tree.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (.03, .05, .1, 1); emit_.node_tree.links.new(e.outputs[0], emit_.node_tree.nodes['Material Output'].inputs[0]); o.visible_shadow = o.visible_diffuse = False
-    cam = bpy.data.cameras.new('c'); c = bpy.data.objects.new('c', cam); S.collection.objects.link(c); S.camera = c; c.location = P(0, 2.45, 4.6); c.rotation_euler = (P(0, 1.75, -2) - c.location).to_track_quat('-Z', 'Y').to_euler(); cam.lens = 20
+    cam = bpy.data.cameras.new('c'); c = bpy.data.objects.new('c', cam); S.collection.objects.link(c); S.camera = c; cam.lens = 20; cy.samples = 24; cy.use_denoising = True; S.render.resolution_x, S.render.resolution_y = 560, 560; S.view_settings.exposure = .3
+    for n, e in STATIONS.get(ROOM, {}).items(): c.location = P(*e); c.rotation_euler = (P(*LOOK[n]) - c.location).to_track_quat('-Z', 'Y').to_euler(); cam.lens = 32; S.render.filepath = f'{OUT}/{ROOM}_{n}.png'; bpy.ops.render.render(write_still=True)
+    c.location = P(0, 2.45, 4.6); c.rotation_euler = (P(0, 1.75, -2) - c.location).to_track_quat('-Z', 'Y').to_euler(); cam.lens = 20
     cy.samples = 40; cy.use_denoising = True; S.render.resolution_x, S.render.resolution_y = 1100, 660; S.view_settings.exposure = .3; S.render.filepath = f'{OUT}/{ROOM}.png'; bpy.ops.render.render(write_still=True); sys.exit()
 
 # ---------- bake
 pick(room); room.data.uv_layers.active = room.data.uv_layers['Light']
 im = bpy.data.images.new(ROOM, 2048, 2048, float_buffer=True, alpha=False)
-for m in room.data.materials: n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = im; m.node_tree.nodes.active = n
+every = {m.name: m for o in (room, *moving) for m in o.data.materials}.values()
+for m in every: n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = im; m.node_tree.nodes.active = n
 cy.samples = 40
-for m in room.data.materials: m.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 0   # bare metal takes no diffuse light, so it would bake black
+for m in every: m.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 0   # bare metal takes no diffuse light, so it would bake black
 b = S.render.bake; b.margin = 3; b.use_pass_color = False; b.use_pass_indirect = b.use_pass_direct = True
-bpy.ops.object.bake(type='DIFFUSE'); im.filepath_raw = f'{OUT}/{ROOM}.exr'; im.file_format = 'OPEN_EXR'; im.save(); print('baked', ROOM, flush=True)
-for m in room.data.materials: nd = m.node_tree.nodes; nd.remove(nd.active)
+# lids are lifted away while the room is baked, so the insides get light; the drawer is baked pulled out
+aside = [o for o in moving if o.name in ('boxlid', 'wrap', 'potlid', 'drawer')]; slide = next((o for o in moving if o.name == 'drawer'), None)
+for o in (room, *moving):
+    for q in aside: q.hide_render = o is room
+    if slide: slide.location = P(0, 0, .62) if o is slide else P(0, 0, 0); C.view_layer.update()
+    pick(o); o.data.uv_layers.active = o.data.uv_layers['Light']; b.use_clear = o is room; bpy.ops.object.bake(type='DIFFUSE')
+if slide: slide.location = P(0, 0, 0); C.view_layer.update()
+im.filepath_raw = f'{OUT}/{ROOM}.exr'; im.file_format = 'OPEN_EXR'; im.save(); print('baked', ROOM, flush=True)
+for m in every: nd = m.node_tree.nodes; nd.remove(nd.active)
 for n, m in mats.items():
     if n not in GLOW: m.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = MATS[n][3] if len(MATS[n]) > 3 else 0
 for l in LAMPS: l.visible_camera = True   # the lamps themselves belong in the reflections
 cam = bpy.data.cameras.new('e'); c = bpy.data.objects.new('e', cam); S.collection.objects.link(c); S.camera = c; c.location = P(0, 1.9, .5); c.rotation_euler = (math.pi / 2, 0, 0); cam.type = 'PANO'; cam.panorama_type = 'EQUIRECTANGULAR'
 cy.samples = 160; cy.use_denoising = True; S.render.resolution_x, S.render.resolution_y = 256, 128; S.view_settings.view_transform = 'Raw'; S.render.image_settings.file_format = 'HDR'; S.render.filepath = f'{OUT}/{ROOM}_env.hdr'; bpy.ops.render.render(write_still=True)
 for x in C.selected_objects: x.select_set(False)
-for o in (room, glow):
+for o in (room, glow, *moving):
     if o: o.select_set(True)
 for m in mats.values(): n = m.node_tree; n.nodes.clear(); b = n.nodes.new('ShaderNodeBsdfPrincipled'); t = n.nodes.new('ShaderNodeOutputMaterial'); n.links.new(b.outputs[0], t.inputs[0])
 bpy.ops.export_scene.gltf(filepath=f'{OUT}/{ROOM}_raw.glb', use_selection=True, export_apply=True, export_normals=True, export_tangents=False, export_materials='EXPORT', export_image_format='NONE')
-used = {m.name for o in (room, glow) if o for m in o.data.materials}
-json.dump({'say': boxes, 'windows': WINDOWS, 'glow': {k: [*v[0], v[1]] for k, v in GLOW.items() if k in used}, 'materials': {k: {'set': v[0], 'tint': v[1], 'metal': v[3] if len(v) > 3 else 0} for k, v in MATS.items() if k in used and k not in GLOW}}, open(f'{OUT}/{ROOM}.json', 'w'))
+used = {m.name for o in (room, glow, *moving) if o for m in o.data.materials}
+json.dump({'movers': PIV, 'say': boxes, 'windows': WINDOWS, 'glow': {k: [*v[0], v[1]] for k, v in GLOW.items() if k in used}, 'materials': {k: {'set': v[0], 'tint': v[1], 'metal': v[3] if len(v) > 3 else 0} for k, v in MATS.items() if k in used and k not in GLOW}}, open(f'{OUT}/{ROOM}.json', 'w'))

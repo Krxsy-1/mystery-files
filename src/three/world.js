@@ -6,7 +6,7 @@ import { TROPHIES, evidence, folder, paperTex, sheet } from './props.js';
 import { buildOffice, loadOffice, makeGrade, surface } from './office.js';
 import { LOGO } from '../brand/logo.js';
 import { ROOMS, placeEvidence } from './rooms.js';
-import { buildScene, loadScene, plainScene, restScenes, sceneReady } from './scene.js';
+import { buildScene, loadScene, plainScene, restScenes, sceneReady, torch } from './scene.js';
 import { makeBust, mugshot } from './bust.js';
 import { has, url } from './assets.js';
 import { nameOf } from '../look.js';
@@ -38,6 +38,7 @@ export default class World {
   /** After a phone is turned round, each view goes back to its own framing. */
   reframe() {
     if (this.view === 'title') this.move(...this.home(), 0);
+    if (this.view === 'room' && this.station) return this.step(this.station, 0);
     if (this.view === 'room' && this.wide) { this.wide = this.w < this.h ? 37 : 52; this.span = this.wide * this.look.zoom; this.fit(); }
     if (this.view === 'interview') { this.at.set(0, this.w < this.h ? -0.28 : -0.5, 0); this.span = this.w < this.h ? 25 : 34; this.fit(); }
   }
@@ -83,7 +84,7 @@ export default class World {
   /** Starts fetching a crime scene early, so the door opens at once. */
   warm(id) { loadScene(id).catch(() => {}); }
   room(id, items, on) {
-    this.view = 'room'; Object.assign(this, { onFind: on.onFind, onSay: on.onSay });
+    this.view = 'room'; Object.assign(this, { onFind: on.onFind, onSay: on.onSay, onStep: on.onStep, onOpen: on.onOpen, onReady: on.onReady, opened: new Set(on.opened || []) }); this.station = null; this.beam = false;
     if (sceneReady(id)) return this.enter(id, items);
     const ask = (this.asked = {}); this.veil.style.opacity = 1; on.onWait?.(true);
     loadScene(id).catch((e) => console.warn('Using a plain room', e.message)).then(() => { if (ask !== this.asked) return; on.onWait?.(false); if (this.view === 'room') this.enter(id, items); });
@@ -92,9 +93,44 @@ export default class World {
     this.swap(() => {
       const R = ROOMS[id], s = new THREE.Scene(); s.userData.room = id; this.root = group(s); (sceneReady(id) ? buildScene : plainScene)(this.root, id, this.r, s); R.live?.(this.root); this.items = placeEvidence(this.root, id, items);
       this.tweens = this.tweens.filter((t) => t.tag !== 'cam'); this.use(s); Object.assign(this.look, { yaw: 0, pitch: -0.13, ty: 0, tp: -0.13, zoom: 1 }); this.eye.set(0, 2.45, 4.2); this.span = this.wide = this.w < this.h ? 37 : 52; this.fit();
+      this.deep = R.stations && this.root.userData.movers ? R : null; this.glints = []; if (this.deep) this.fitOut(); this.onReady?.();
     });
   }
-  dropEvidence(id) { const e = this.items?.find((x) => x.userData.evidence === id); if (!e) return; this.items = this.items.filter((x) => x !== e); e.parent.remove(e); e.userData.shade?.removeFromParent(); this.r.shadowMap.needsUpdate = true; }
+  /* ---------- stepping up close, for cases with parts that open ---------- */
+  fitOut() {
+    for (const [k, m] of Object.entries(this.deep.movers)) this.pose(k, this.opened.has(k) ? 1 : 0);
+    const star = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(255,246,220,.75)'); r.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(31, 4, 2, 56); g.fillRect(4, 31, 56, 2); });
+    for (const e of this.items) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: star, transparent: true, depthTest: false, blending: THREE.AdditiveBlending, opacity: 0 })); s.position.copy(e.position); s.position.y += 0.04; s.userData.ghost = true; s.userData.for = e; this.root.add(s); this.glints.push(s); }
+  }
+  pose(k, t, from = 'shut') {
+    const m = this.deep.movers[k], g = this.root.userData.movers[k]; if (!g) return; g.userData.t = t; for (const e of this.items || []) if (e.userData.behind === k) { const hid = t < 0.02; e.visible = !hid; if (e.userData.shade) e.userData.shade.visible = !hid && k !== 'cold'; if (k === 'drawer') { e.userData.rest ??= e.position.clone(); e.position.copy(e.userData.rest).addScaledVector(V(...m.slide), t - 1); } }
+    if (m.slide) { g.position.copy(g.userData.home).addScaledVector(V(...m.slide), t); g.position.y += Math.sin(t * Math.PI) * 0.22; if (k === 'wrap') g.rotation.set(t * 0.9, 0, t * 0.7); return; }
+    const a = lerp(m[from], m.open, t); if (m.axis === 'y') g.rotation.set(0, a, 0); else g.quaternion.setFromEuler(new THREE.Euler(0, m.yaw || 0, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), a)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -(m.yaw || 0), 0)));
+  }
+  open(k, ms = 750, from) { const m = this.deep?.movers[k]; if (!m || this.opened.has(k)) return false; if (m.after && !this.opened.has(m.after)) return this.open(m.after); this.opened.add(k); this.tween(ms, (t) => this.pose(k, smooth(0, 1, t), from)); this.onOpen?.(k, m); return true; }
+  /** Walks up to one part of the room, or back to the middle of it. */
+  step(id, ms = 800) {
+    if (!this.deep) return; const s = id && this.deep.stations[id], eye = s ? V(...s.eye) : V(0, 2.45, 4.2), at = s ? V(...s.look) : null, d = at?.clone().sub(eye), a = this.eye.clone(), wide = s ? (this.w < this.h ? s.span * 0.72 : s.span * 1.05) : this.w < this.h ? 37 : 52, w0 = this.span;
+    this.station = id || null; this.base = s ? { yaw: Math.atan2(-d.x, -d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) } : null; Object.assign(this.look, { ty: this.base?.yaw ?? 0, tp: this.base?.pitch ?? -0.13, zoom: 1 }); this.wide = wide;
+    this.tweens = this.tweens.filter((t) => t.tag !== 'cam'); const f = (k) => { const e = smooth(0, 1, k); this.eye.lerpVectors(a, eye, e); this.span = lerp(w0, wide, e); this.fit(); }; if (!ms || calm()) { f(1); if (!ms) { this.look.yaw = this.look.ty; this.look.pitch = this.look.tp; } } else this.tweens.push({ t: 0, ms, fn: f, tag: 'cam' }); this.onStep?.(this.station);
+  }
+  /** The first seconds of a case: the fridge opens by itself in the dark. */
+  opening() { if (!this.deep) return; this.step('fridge', 0); this.pose('fridge', 0, 'closed'); torch.uDim.value = 0.05; this.tween(5200, (k) => { torch.uDim.value = 0.05 + 0.95 * smooth(0.18, 0.75, k); this.pose('fridge', smooth(0.15, 0.7, k), 'closed'); }); if (!calm()) { const e = V(...this.deep.stations.fridge.eye), a = e.clone().add(V(0.35, -0.1, 1.5)); this.tween(5200, (k) => { if (this.station === 'fridge') this.eye.lerpVectors(a, e, smooth(0, 1, k)); }); } this.opened.add('fridge'); }
+  setBeam(on) { this.beam = on; const t = torch.uDim, a = t.value, b = on ? 0.2 : 1; this.tween(300, (k) => { t.value = lerp(a, b, k); torch.uTorch.value.w = on ? 1.35 * k : 0; }); }
+  /** True when a clue is in view here and nothing covers it. */
+  bare(e) { return e.userData.at === this.station && (!e.userData.behind || this.opened.has(e.userData.behind)); }
+  /** The part that opens at a point on the screen (0 to 1), for tests. */
+  hitPart(x, y) { const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), this.cam); let o = ray.intersectObject(this.root, true).find((q) => !q.object.userData.ghost)?.object; while (o && !o.userData.part) o = o.parent; return o?.userData.part; }
+  pickDeep(x, y, ray) {
+    const hits = ray.intersectObject(this.root, true).filter((q) => !q.object.userData.ghost), h = hits[0];
+    if (!this.station) { const p = h?.point, s = p && Object.entries(this.deep.stations).find(([, b]) => ['x', 'y', 'z'].every((k, i) => p[k] >= b.lo[i] && p[k] <= b.hi[i])); return s ? this.step(s[0]) : this.onSay(null); }
+    let best = null, bd = 64; for (const e of this.items) { if (!this.bare(e)) continue; const p = e.position.clone().project(this.cam), d = Math.hypot(((p.x + 1) / 2) * this.w - x, ((1 - p.y) / 2) * this.h - y); if (p.z < 1 && d < bd) { bd = d; best = e; } }
+    let o = h?.object; while (o && !o.userData.part) o = o.parent; const part = o && !this.opened.has(o.userData.part) && this.deep.movers[o.userData.part].at === this.station && o.userData.part;
+    if (best && !(part && bd > 22)) return this.onFind(best.userData.evidence); // a finger on a drawer means the drawer, even beside a clue
+    if (part) return void this.open(part);
+    this.onSay(h ? this.root.userData.say?.(h.point) || null : null);
+  }
+  dropEvidence(id) { const e = this.items?.find((x) => x.userData.evidence === id); if (!e) return; this.items = this.items.filter((x) => x !== e); e.parent.remove(e); e.userData.shade?.removeFromParent(); this.glints?.filter((g) => g.userData.for === e).forEach((g) => g.removeFromParent()); this.r.shadowMap.needsUpdate = true; }
   inspect(id) { dispose(this.close); this.close.clear(); this.held = null; if (!id) return; const g = group(this.close, [0, 0, -3.1]), e = evidence(id); g.add(e); const b = new THREE.Box3().setFromObject(e), d = b.getSize(V(0, 0, 0)); const free = 1 - (this.inset + this.top) / this.h, hv = 2 * 3.1 * Math.tan(THREE.MathUtils.degToRad(this.cam.fov / 2)), room = Math.min(hv * free, (hv * (this.w - this.side)) / this.h); e.scale.setScalar((room * 0.52) / Math.max(d.x, d.y, d.z)); e.traverse((m) => { if (m.isMesh) { m.castShadow = m.receiveShadow = false; m.renderOrder = 10; } }); const l = new THREE.PointLight('#ffffff', 7, 6); l.position.set(0.8, 1.2, 1.6); const disc = add(g, new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ color: '#93a198', transparent: true, opacity: 0.95, depthWrite: false }), [0, 0, -0.9]); disc.castShadow = false; g.add(l); this.held = { e, flat: d.y < 0.08 }; this.tween(350, (k) => g.scale.setScalar(0.4 + 0.6 * smooth(0, 1, k))); }
   hint(id) { const e = this.items?.find((x) => x.userData.evidence === id); if (!e) return; const p = e.position; this.look.ty = THREE.MathUtils.clamp(-Math.atan2(p.x - this.eye.x, this.eye.z - p.z), -1, 1); this.look.tp = THREE.MathUtils.clamp(Math.atan2(p.y - this.eye.y, this.eye.distanceTo(p)), -0.6, 0.25); const r = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 48), new THREE.MeshBasicMaterial({ color: '#ffe2ad', transparent: true, depthTest: false, side: THREE.DoubleSide })); r.position.copy(p); r.renderOrder = 20; this.scene.add(r); const t0 = performance.now(); r.onBeforeRender = () => { const k = (performance.now() - t0) / 5000; r.quaternion.copy(this.cam.quaternion); r.scale.setScalar(1 + 0.18 * Math.sin(k * 20)); r.material.opacity = k < 0.8 ? 1 : (1 - k) * 5; }; setTimeout(() => r.parent?.remove(r), 5000); }
 
@@ -119,6 +155,8 @@ export default class World {
     });
   }
   act(g) { Object.assign(this.goal, g); }
+  /** The camera leans in on a face. 0 is normal, 1 is close. */
+  lean(k, ms = 2600) { if (this.view !== 'interview') return; const tall = this.w < this.h, s0 = this.span, s1 = (tall ? 25 : 34) * (1 - 0.34 * k), y0 = this.at.y, y1 = lerp(tall ? -0.28 : -0.5, -0.05, k); this.tweens = this.tweens.filter((t) => t.tag !== 'cam'); const f = (t) => { const e = smooth(0, 1, t); this.span = lerp(s0, s1, e); this.at.y = lerp(y0, y1, e); this.fit(); }; if (calm()) f(1); else this.tweens.push({ t: 0, ms, fn: f, tag: 'cam' }); }
 
   /* ---------- input ---------- */
   bind() {
@@ -130,16 +168,23 @@ export default class World {
   }
   finish(t, still) { const u = this.grade.m.uniforms; u.time.value = still ? 0 : t % 60; u.size.value.set(this.w * this.dpr, this.h * this.dpr); this.r.autoClear = false; this.r.render(this.grade.scene, this.grade.cam); this.r.autoClear = true; }
   toggleLamp() { this.office.setLamp(!this.office.lamp); this.r.shadowMap.needsUpdate = true; return this.office.lamp; }
-  turn(a, b) { const l = this.look; l.ty = THREE.MathUtils.clamp(l.ty + a * l.zoom, -1.1, 1.1); l.tp = THREE.MathUtils.clamp(l.tp + b * l.zoom, -0.7, 0.35); }
+  turn(a, b) { const l = this.look; if (this.station) { const s = this.beam ? 0.25 : 0.7; l.ty = THREE.MathUtils.clamp(l.ty + a * s, this.base.yaw - 0.42, this.base.yaw + 0.42); l.tp = THREE.MathUtils.clamp(l.tp + b * s, this.base.pitch - 0.35, this.base.pitch + 0.35); return; } l.ty = THREE.MathUtils.clamp(l.ty + a * l.zoom, -1.1, 1.1); l.tp = THREE.MathUtils.clamp(l.tp + b * l.zoom, -0.7, 0.35); }
   zoom(k) { if (this.view !== 'room') return; this.look.zoom = THREE.MathUtils.clamp(this.look.zoom * k, 0.42, 1.12); this.span = this.wide * this.look.zoom; this.fit(); }
   pick(x, y) {
     if (this.held) return; const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((x / this.w) * 2 - 1, 1 - (y / this.h) * 2), this.cam);
     if (this.view === 'title') { const hit = [['lamp', new THREE.Box3(V(-6.8, 0, -3.7), V(-3.8, 3.5, -1))], ['phone', new THREE.Box3(V(-7.4, 0, 0.2), V(-4.8, 1.7, 2.5))], ['folder', new THREE.Box3(V(-0.5, 0, -0.5), V(2.4, 0.35, 3.1))]].map(([k, b]) => [k, ray.ray.intersectBox(b, V(0, 0, 0))]).filter((q) => q[1]).sort((p, q) => p[1].distanceTo(this.eye) - q[1].distanceTo(this.eye))[0]; if (hit) this.onDesk?.(hit[0]); return; }
     if (this.view === 'files' && this.packs) { const h = ray.intersectObjects(this.packs, true)[0]; let o = h?.object; while (o && o.userData.pick === undefined) o = o.parent; if (o) this.onPick(o.userData.pick); }
+    if (this.view === 'room' && this.items && this.deep) return this.pickDeep(x, y, ray);
     if (this.view === 'room' && this.items) {
       let best = null, bd = 40; const p = V(0, 0, 0); for (const e of this.items) { p.copy(e.position).project(this.cam); if (p.z > 1) continue; const d = Math.hypot(((p.x + 1) / 2) * this.w - x, ((1 - p.y) / 2) * this.h - y); if (d < bd) { bd = d; best = e; } }
       if (best) return this.onFind(best.userData.evidence); const h = ray.intersectObject(this.root, true).find((q) => !q.object.userData.ghost); this.onSay(h ? this.root.userData.say?.(h.point) || null : null);
     }
+  }
+  /** Moves the torch with the finger, and lets uncovered clues catch the light now and then. */
+  shine(t, still) {
+    const u = torch.uTorch.value, px = this.dpr, tx = ((this.gaze.x + 1) / 2) * this.w * px, ty = ((this.gaze.y + 1) / 2) * this.h * px; u.x += (tx - u.x) * (still ? 1 : 0.35); u.y += (ty - u.y) * (still ? 1 : 0.35); u.z = Math.min(this.w, this.h) * px * 0.34;
+    const l = this.root.userData.lamp; if (l) { l.position.copy(this.eye).y += this.beam ? 0.1 : 1.2; l.intensity = this.station ? (this.beam ? 5 : 3.2) : 9 * torch.uDim.value; }
+    for (const [i, g] of this.glints.entries()) { const e = g.userData.for, on = this.bare(e); if (!on || !e.parent) { g.material.opacity = 0; continue; } const p = e.position.clone().project(this.cam), near = this.beam && Math.hypot(((p.x + 1) / 2) * this.w * px - u.x, ((p.y + 1) / 2) * this.h * px - u.y) < u.z * 0.55; const beat = still ? 0.5 : Math.max(0, Math.sin(t * 1.7 + i * 1.9)) ** 8; g.material.opacity = near ? 0.9 : beat * 0.75; g.scale.setScalar(this.eye.distanceTo(e.position) * (near ? 0.11 : 0.05 + 0.05 * beat)); g.material.rotation = still ? 0 : t * 0.3; }
   }
   /** Where a piece of evidence is on screen, for tests and assistive use. */
   where(id) { const e = this.items?.find((x) => x.userData.evidence === id); if (!e) return null; const p = e.position.clone().project(this.cam); return { x: ((p.x + 1) / 2) * this.w, y: ((1 - p.y) / 2) * this.h, on: Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && p.z < 1 }; }
@@ -148,7 +193,7 @@ export default class World {
     const now = performance.now(), raw = now - this.clock; if (document.hidden) { this.clock = now; return; } const dt = Math.min(60, raw); this.clock = now; const t = now / 1000, still = calm();
     if (raw > 34 && raw < 400) { if (++this.slow > 45 && this.dpr > 0.8) { this.dpr = Math.max(0.8, this.dpr * 0.82); this.slow = 0; this.r.setPixelRatio(this.dpr); this.r.setSize(this.w, this.h, false); } } else this.slow = Math.max(0, this.slow - 1);
     for (const w of [...this.tweens]) { w.t += dt; const k = Math.min(1, w.t / w.ms); w.fn(k); if (k >= 1) { this.tweens = this.tweens.filter((q) => q !== w); w.done?.(); } }
-    const c = this.cam; if (this.view === 'room' && this.root) { const l = this.look, e = still ? 1 : 1 - Math.exp(-dt / 90); l.yaw += (l.ty - l.yaw) * e; l.pitch += (l.tp - l.pitch) * e; c.position.copy(this.eye); c.rotation.set(l.pitch, l.yaw, 0, 'YXZ'); if (!still) this.root.userData.tick?.(t); }
+    const c = this.cam; if (this.view === 'room' && this.root) { const l = this.look, e = still ? 1 : 1 - Math.exp(-dt / 90); l.yaw += (l.ty - l.yaw) * e; l.pitch += (l.tp - l.pitch) * e; c.position.copy(this.eye); c.rotation.set(l.pitch, l.yaw, 0, 'YXZ'); if (!still) this.root.userData.tick?.(t); if (this.deep) this.shine(t, still); }
     else { c.position.copy(this.eye); c.lookAt(this.at); }
     if (this.scene === this.desk && this.office.live(t, dt, still)) this.onThunder?.();
     if (this.view === 'interview' && this.person) { const k = 1 - Math.exp(-dt / 140); for (const q of ['talk', 'stress']) this.mood[q] += (this.goal[q] - this.mood[q]) * k; if (!still) { this.person.userData.live(t, { ...this.mood, gx: this.gaze.x * 0.5, gy: this.gaze.y * 0.5 }); for (const r of this.reels) r.rotation.y = -t * 1.4; if ((this.tick = (this.tick || 0) + 1) % 3 === 0) this.r.shadowMap.needsUpdate = true; } else this.person.userData.live(1, this.goal); }

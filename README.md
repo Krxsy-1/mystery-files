@@ -39,6 +39,7 @@ npm test         # checks 9,000 generated cases and all six chapters
 - `src/three/bust.js`: 3D suspects and their mugshots
 - `src/three/scene.js`: loads a crime scene with its baked light
 - `src/three/rooms.js`, `src/three/props.js`: where the evidence lies, and the evidence and keepsakes themselves
+- `src/Deep.jsx`, `src/chickwizz.js`: the harder kind of chapter (close-ups, torch, case board, argument) and its script
 - `src/faces.js`: puts the daily and endless suspects together from photographed layers
 - `src/engine.js`, `src/cases.js`: generated cases for daily and endless modes
 - `src/audio.js`: sound effects, voices, rain and music (Web Audio, no files)

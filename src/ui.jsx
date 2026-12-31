@@ -13,6 +13,7 @@ const PATHS = {
   check: <path d="M5 12.5 10 17.5 19.5 7" />,
   help: <path d="M9 9a3 3 0 1 1 4.2 2.7c-.8.4-1.2 1-1.2 2M12 17.5v.1" />,
   home: <path d="M4 11 12 4l8 7v9h-5v-5h-6v5H4z" />,
+  torch: <path d="M8 3h8v4l-2 3v11h-4V10L8 7zM8 7h8M12 13v2" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   back: <path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />,
 };

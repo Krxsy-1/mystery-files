@@ -68,6 +68,13 @@ const SOUNDS = {
   lab: () => [76, 83, 88].forEach((m, i) => tone(hz(m), { at: i * 0.07, len: 0.3, type: 'sine', vol: 0.22 })),
   shutter: () => { noise({ len: 0.03, freq: 3500, vol: 0.7 }); noise({ at: 0.07, len: 0.05, freq: 1800, vol: 0.6 }); tone(hz(81), { at: 0.14, len: 0.35, type: 'sine', vol: 0.2 }); tone(hz(88), { at: 0.22, len: 0.45, type: 'sine', vol: 0.18 }); },
   sting: () => { [50, 56, 62, 68].forEach((m) => tone(hz(m), { len: 0.9, type: 'sawtooth', vol: 0.09 })); tone(80, { len: 0.5, to: 38, type: 'sine', vol: 0.8 }); [74, 77, 81].forEach((m, i) => tone(hz(m), { at: 0.55 + i * 0.09, len: 0.4, vol: 0.2 })); },
+  door: () => { noise({ len: 0.09, freq: 260, vol: 0.9 }); tone(70, { len: 0.16, to: 48, type: 'sine', vol: 0.6 }); noise({ at: 0.12, len: 0.6, freq: 420, to: 180, q: 3, vol: 0.18 }); },
+  card: () => { noise({ len: 0.12, freq: 700, to: 1500, q: 0.7, vol: 0.5 }); noise({ at: 0.16, len: 0.07, freq: 420, vol: 0.5 }); },
+  metal: () => { noise({ len: 0.22, freq: 3600, to: 2400, q: 2, vol: 0.25 }); for (const [f, at] of [[1240, 0], [1873, 0.01], [2710, 0.02]]) tone(f, { at, len: 0.7, type: 'sine', vol: 0.07 }); },
+  step: () => [0, 0.27].forEach((at) => { noise({ at, len: 0.07, freq: 240, vol: 0.55 }); noise({ at: at + 0.05, len: 0.03, freq: 1500, vol: 0.16 }); }),
+  click: () => { noise({ len: 0.02, freq: 2800, vol: 0.6 }); noise({ at: 0.05, len: 0.02, freq: 1900, vol: 0.4 }); },
+  phone: () => [0, 0.5].forEach((at) => { for (let i = 0; i < 7; i++) tone(152, { at: at + i * 0.045, len: 0.045, type: 'square', vol: 0.12 }); }),
+  heart: () => [0, 0.24].forEach((at, i) => tone(58, { at, len: 0.2, to: 36, type: 'sine', vol: i ? 0.7 : 0.95 })),
   tick: () => tone(1100, { len: 0.03, type: 'square', vol: 0.06 }),
   ring: () => { for (let i = 0; i < 9; i++) { tone(1180, { at: i * 0.05, len: 0.09, type: 'sine', vol: 0.16 }); tone(1475, { at: i * 0.05 + 0.02, len: 0.09, type: 'sine', vol: 0.12 }); } },
   thunder: () => { const d = 1.2 + Math.random() * 1.4; noise({ at: d, len: 0.95, freq: 90, to: 45, q: 0.5, vol: 1.6 }); noise({ at: d + 0.35, len: 0.95, freq: 70, to: 35, q: 0.4, vol: 1.3 }); noise({ at: d + 0.9, len: 0.95, freq: 55, to: 30, q: 0.4, vol: 0.9 }); },
@@ -119,12 +126,25 @@ function schedule() {
     nextAt += BEAT; step++;
   }
 }
-/** level: 0 is silent, 1 is full */
-export function setMusic(level) {
+/** to: 0 is silent, 1 is full */
+export function setMusic(to) {
+  level = to;
   if (!ctx) return;
-  const v = on.music ? level * 0.32 : 0;
+  const v = on.music ? to * 0.32 : 0;
   music.gain.setTargetAtTime(v, ctx.currentTime, 0.15);
   if (v && !timer) timer = setInterval(schedule, 100);
   if (!v && timer) { clearInterval(timer); timer = null; }
+}
+let level = 0, quiet;
+/** Cuts the music dead for a moment, so a lie can land. */
+export function hush(ms) { if (!ctx) return; clearTimeout(quiet); music.gain.cancelScheduledValues(ctx.currentTime); music.gain.setTargetAtTime(0, ctx.currentTime, 0.03); if (ms) quiet = setTimeout(() => setMusic(level), ms); }
+let hum;
+/** The low sound of a fridge in an empty kitchen. */
+export function setHum(v) {
+  if (!ctx) return;
+  try {
+    if (!hum) { hum = ctx.createGain(); hum.gain.value = 0; hum.connect(fx); for (const [f, g] of [[50, 0.5], [100, 0.28], [151, 0.08]]) { const o = ctx.createOscillator(), k = ctx.createGain(); o.type = f > 60 ? 'triangle' : 'sine'; o.frequency.value = f; k.gain.value = g; o.connect(k).connect(hum); o.start(); } }
+    hum.gain.setTargetAtTime(v * 0.3, ctx.currentTime, 0.5);
+  } catch { /* ignore */ }
 }
 export const debug = () => ({ state: ctx?.state, fx: fx?.gain.value, music: music?.gain.value, playing: !!timer });
